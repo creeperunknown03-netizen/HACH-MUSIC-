@@ -852,6 +852,11 @@ body {
 }
 
 .player-expand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
   color: var(--text-muted);
   cursor: pointer;
   padding: 8px;

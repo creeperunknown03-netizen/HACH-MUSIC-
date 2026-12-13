@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hach-music-shell-v3';
+const CACHE_NAME = 'hach-music-shell-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -12,8 +12,8 @@ const CORE_ASSETS = [
   './assets/js/pwa.js',
   './assets/js/api.js',
   './assets/js/audio.js',
-  './assets/js/ui.js?v=8',
-  './assets/js/app.js?v=8',
+  './assets/js/ui.js?v=9',
+  './assets/js/app.js?v=9',
 ];
 
 self.addEventListener('install', (event) => {

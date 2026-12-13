@@ -384,9 +384,9 @@
                     </button>
                 </div>
             </div>
-            <div class="player-expand" id="btn-expand-player">
+            <button class="player-expand" id="btn-expand-player" type="button" title="Expand player" aria-label="Expand player">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 21h3a2 2 0 0 0 2-2v-3M3 16l5 5M21 16l-5 5"/></svg>
-            </div>
+            </button>
         </div>
 
         <div class="player-expanded-bar" id="player-expanded-bar" style="display:none;">
@@ -397,7 +397,7 @@
                 <div class="expanded-song" id="expanded-song-title">Song Title</div>
                 <div class="expanded-artist" id="expanded-song-artist">Artist Name</div>
                 <div class="expanded-progress">
-                    <input type="range" id="expanded-seek" min="0" max="100" value="0">
+                    <input type="range" id="expanded-seek" min="0" max="100" value="0" aria-label="Seek through the track">
                 </div>
                 <div class="expanded-time">
                     <span id="expanded-time-current">0:00</span>
@@ -447,6 +447,7 @@
                 <button class="btn-icon" id="btn-minimize-immersive" title="Minimize">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </button>
+                <button class="btn-secondary" id="btn-show-lyrics" type="button" aria-expanded="false">Lyrics</button>
             </div>
 
             <div class="immersive-artwork-container">
@@ -483,7 +484,7 @@
             </div>
 
             <div class="immersive-progress">
-                <input type="range" id="immersive-seek" min="0" max="100" value="0">
+                <input type="range" id="immersive-seek" min="0" max="100" value="0" aria-label="Seek through the track">
                 <div class="immersive-time">
                     <span id="immersive-time-current">0:00</span>
                     <span id="immersive-time-duration">0:00</span>
@@ -542,7 +543,7 @@
     <script src="assets/js/pwa.js"></script>
     <script src="assets/js/api.js"></script>
     <script src="assets/js/audio.js"></script>
-    <script src="assets/js/ui.js?v=8"></script>
-    <script src="assets/js/app.js?v=8"></script>
+    <script src="assets/js/ui.js?v=9"></script>
+    <script src="assets/js/app.js?v=9"></script>
 </body>
 </html>

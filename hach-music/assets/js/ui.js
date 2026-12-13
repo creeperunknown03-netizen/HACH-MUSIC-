@@ -36,6 +36,8 @@ const UI = {
       btnExpandPlayer: document.getElementById('btn-expand-player'),
       btnCloseImmersive: document.getElementById('btn-close-immersive'),
       btnMinimizeImmersive: document.getElementById('btn-minimize-immersive'),
+      btnShowLyrics: document.getElementById('btn-show-lyrics'),
+      immersiveLyrics: document.getElementById('immersive-lyrics'),
       btnPlayPauseBar: document.getElementById('btn-play-pause-bar'),
       btnPrevBar: document.getElementById('btn-prev-bar'),
       btnNextBar: document.getElementById('btn-next-bar'),
@@ -123,7 +125,8 @@ const UI = {
     this.els.immersiveBtnPlayPause.addEventListener('click', () => App.togglePlayPause());
     this.els.immersiveBtnPrev.addEventListener('click', () => App.previousTrack());
     this.els.immersiveBtnNext.addEventListener('click', () => App.nextTrack());
-    this.els.btnToggleLyrics.addEventListener('click', () => App.toggleLyrics());
+    this.els.btnShowLyrics.addEventListener('click', () => this.toggleLyrics());
+    this.els.btnToggleLyrics.addEventListener('click', () => this.toggleLyrics());
 
     // Expanded bar controls
     this.els.btnPlayPauseBar.addEventListener('click', () => App.togglePlayPause());
@@ -148,13 +151,13 @@ const UI = {
     });
 
     // Seek bars
-    this.els.expandedSeek.addEventListener('input', (e) => {
+    this.els.expandedSeek.addEventListener('change', (e) => {
       const val = parseInt(e.target.value);
       const time = (val / 100) * (audioPlayer.duration || 0);
       App.seek(time);
     });
 
-    this.els.immersiveSeek.addEventListener('input', (e) => {
+    this.els.immersiveSeek.addEventListener('change', (e) => {
       const val = parseInt(e.target.value);
       const time = (val / 100) * (audioPlayer.duration || 0);
       App.seek(time);
@@ -300,8 +303,8 @@ const UI = {
     this.els.immersiveTimeDuration.textContent = formatTime(duration);
 
     const pct = duration ? (currentTime / duration) * 100 : 0;
-    this.els.expandedSeek.value = pct;
-    this.els.immersiveSeek.value = pct;
+    if (document.activeElement !== this.els.expandedSeek) this.els.expandedSeek.value = pct;
+    if (document.activeElement !== this.els.immersiveSeek) this.els.immersiveSeek.value = pct;
   },
 
   // Immersive player
@@ -315,15 +318,19 @@ const UI = {
 
   closeImmersive() {
     this.els.immersivePlayer.classList.remove('active');
+    this.els.immersiveLyrics.classList.remove('visible');
+    this.els.btnShowLyrics.setAttribute('aria-expanded', 'false');
+    this.els.btnShowLyrics.textContent = 'Lyrics';
     setTimeout(() => {
       this.els.immersivePlayer.style.display = 'none';
-      this.els.lyricsContainer.classList.remove('visible');
     }, 400);
     document.body.style.overflow = '';
   },
 
   toggleLyrics() {
-    this.els.lyricsContainer.classList.toggle('visible');
+    const visible = this.els.immersiveLyrics.classList.toggle('visible');
+    this.els.btnShowLyrics.setAttribute('aria-expanded', String(visible));
+    this.els.btnShowLyrics.textContent = visible ? 'Hide Lyrics' : 'Lyrics';
   },
 
   renderLyrics(lines) {

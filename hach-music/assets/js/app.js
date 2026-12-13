@@ -17,12 +17,18 @@ const App = {
   searchPageSize: 40,
   isSearchResultsVisible: false,
   isInitialized: false,
+  lastPlaybackSaveAt: 0,
 
   init() {
     if (this.isInitialized) return;
     this.isInitialized = true;
     UI.init();
     this.bindAudioEvents();
+    this.restorePlaybackState();
+    window.addEventListener('pagehide', () => this.savePlaybackState());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.savePlaybackState();
+    });
     this.checkApiStatus();
     this.loadHome();
 
@@ -69,11 +75,60 @@ const App = {
     localStorage.setItem(this.storageKey(key), value);
   },
 
+  savePlaybackState(position = audioPlayer.getCurrentTime()) {
+    if (!audioPlayer.currentTrack) return;
+    try {
+      const state = {
+        currentTrack: audioPlayer.currentTrack,
+        queue: audioPlayer.queue,
+        queueIndex: audioPlayer.queueIndex,
+        position: Math.max(0, Number(position) || 0),
+        wasPlaying: audioPlayer.isPlaying,
+      };
+      localStorage.setItem(this.storageKey('playback_state'), JSON.stringify(state));
+      this.lastPlaybackSaveAt = Date.now();
+    } catch (error) {
+      console.error('Could not save playback state:', error);
+    }
+  },
+
+  restorePlaybackState() {
+    let state;
+    try {
+      const stored = localStorage.getItem(this.storageKey('playback_state'));
+      if (!stored) return;
+      state = JSON.parse(stored);
+    } catch (error) {
+      console.error('Could not restore playback state:', error);
+      return;
+    }
+
+    const track = state?.currentTrack;
+    if (!track || typeof track.id !== 'string' || !track.id) return;
+
+    const queue = Array.isArray(state.queue)
+      ? state.queue.filter(item => item && typeof item.id === 'string' && item.id)
+      : [];
+    if (!queue.some(item => item.id === track.id)) queue.unshift(track);
+    const queueIndex = queue.findIndex(item => item.id === track.id);
+    audioPlayer.setQueue(queue, queueIndex);
+    audioPlayer.restoreTrack(track, Math.max(0, Number(state.position) || 0));
+    UI.toast(
+      state.wasPlaying
+        ? 'Playback was paused when the app closed. Tap Play to resume.'
+        : 'Your last track is ready. Tap Play to continue.',
+      'info',
+    );
+  },
+
   // Audio events
   bindAudioEvents() {
     audioPlayer.onTimeUpdate = (currentTime, duration) => {
       UI.updateTimeUI(currentTime, duration);
       UI.updateLyricLine(currentTime);
+      if (Date.now() - this.lastPlaybackSaveAt >= 5000) {
+        this.savePlaybackState(currentTime);
+      }
     };
 
     audioPlayer.onTrackChange = (track) => {
@@ -81,6 +136,7 @@ const App = {
       UI.updatePlayPauseUI(audioPlayer.isPlaying);
       UI.renderQueue(audioPlayer.queue, audioPlayer.queueIndex);
       this.loadLyrics(track);
+      this.savePlaybackState(audioPlayer.currentPosition);
     };
 
     audioPlayer.onTrackEnd = () => {
@@ -99,6 +155,7 @@ const App = {
 
     audioPlayer.onStateChange = (state) => {
       UI.updatePlayPauseUI(state.isPlaying);
+      this.savePlaybackState();
     };
   },
 
@@ -758,6 +815,7 @@ const App = {
     if (!track) return;
     audioPlayer.queue.push(track);
     UI.renderQueue(audioPlayer.queue, audioPlayer.queueIndex);
+    this.savePlaybackState();
     UI.toast(`Added to queue: ${track.name}`);
   },
 
@@ -768,6 +826,7 @@ const App = {
     }
     audioPlayer.queue.push(...tracks);
     UI.renderQueue(audioPlayer.queue, audioPlayer.queueIndex);
+    this.savePlaybackState();
     UI.toast(`Added ${tracks.length} tracks from ${label} to queue`);
   },
 
@@ -775,6 +834,7 @@ const App = {
     const currentTrack = audioPlayer.currentTrack;
     audioPlayer.setQueue(currentTrack ? [currentTrack] : [], currentTrack ? 0 : -1);
     UI.renderQueue(audioPlayer.queue, audioPlayer.queueIndex);
+    this.savePlaybackState();
     UI.toast('Up next queue cleared');
   },
 
@@ -783,6 +843,7 @@ const App = {
     audioPlayer.queue.splice(index, 1);
     if (index < audioPlayer.queueIndex) audioPlayer.queueIndex -= 1;
     UI.renderQueue(audioPlayer.queue, audioPlayer.queueIndex);
+    this.savePlaybackState();
     UI.toast('Removed from queue');
   },
 

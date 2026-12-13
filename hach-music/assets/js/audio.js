@@ -10,7 +10,11 @@ class YouTubeAudioPlayer {
     this.duration = 0;
     this.player = null;
     this.ready = false;
+    this.playerReady = false;
     this.timer = null;
+    this.pendingLoad = null;
+    this.currentPosition = 0;
+    this.mediaSessionInitialized = false;
     this.onTimeUpdate = null;
     this.onTrackChange = null;
     this.onTrackEnd = null;
@@ -29,6 +33,7 @@ class YouTubeAudioPlayer {
   }
 
   init() {
+    this.setupMediaSession();
     if (this.ready || window.YT?.Player) {
       this.createPlayer();
       return;
@@ -45,18 +50,23 @@ class YouTubeAudioPlayer {
       playerVars: { autoplay: 0, playsinline: 1, origin: window.location.origin },
       events: {
         onReady: () => {
+          this.playerReady = true;
           this.player.setVolume(this.volume);
           this.startTimer();
+          this.flushPendingLoad();
         },
         onStateChange: event => {
           if (event.data === YT.PlayerState.PLAYING) {
             this.isPlaying = true;
+            this.updateMediaSessionPlaybackState();
             if (this.onStateChange) this.onStateChange({ isPlaying: true });
           } else if (event.data === YT.PlayerState.PAUSED) {
             this.isPlaying = false;
+            this.updateMediaSessionPlaybackState();
             if (this.onStateChange) this.onStateChange({ isPlaying: false });
           } else if (event.data === YT.PlayerState.ENDED) {
             this.isPlaying = false;
+            this.updateMediaSessionPlaybackState();
             if (this.repeatMode === 'one') {
               this.play();
             } else if (this.onTrackEnd) {
@@ -81,14 +91,79 @@ class YouTubeAudioPlayer {
   startTimer() {
     if (this.timer) clearInterval(this.timer);
     this.timer = setInterval(() => {
-      if (!this.player?.getCurrentTime || !this.ready) return;
-      try {
-        const current = this.player.getCurrentTime() || 0;
-        const duration = this.player.getDuration() || this.currentTrack?.duration || 0;
-        this.duration = duration;
-        if (this.onTimeUpdate) this.onTimeUpdate(current, duration);
-      } catch (_) {}
+      if (!this.playerReady || !this.currentTrack) return;
+      const current = this.getCurrentTime();
+      const duration = this.player.getDuration?.() || this.duration || 0;
+      this.currentPosition = current;
+      this.duration = duration;
+      this.updateMediaSessionPosition(current, duration);
+      if (this.onTimeUpdate) this.onTimeUpdate(current, duration);
     }, 500);
+  }
+
+  getCurrentTime() {
+    try {
+      return this.playerReady ? (this.player.getCurrentTime() || 0) : this.currentPosition;
+    } catch (error) {
+      console.warn('Could not read the current playback position:', error);
+      return this.currentPosition;
+    }
+  }
+
+  setupMediaSession() {
+    if (this.mediaSessionInitialized || !navigator.mediaSession) return;
+    const session = navigator.mediaSession;
+    const actions = [
+      ['play', () => this.play()],
+      ['pause', () => this.pause()],
+      ['previoustrack', () => this.previous()],
+      ['nexttrack', () => this.next()],
+      ['seekto', details => this.seek(details.seekTime)],
+      ['seekbackward', details => this.seek(this.getCurrentTime() - (details.seekOffset || 10))],
+      ['seekforward', details => this.seek(this.getCurrentTime() + (details.seekOffset || 10))],
+    ];
+    actions.forEach(([action, handler]) => {
+      try {
+        session.setActionHandler(action, handler);
+      } catch (error) {
+        console.debug(`Media session action "${action}" is unavailable:`, error);
+      }
+    });
+    this.mediaSessionInitialized = true;
+  }
+
+  updateMediaSessionMetadata(track) {
+    if (!navigator.mediaSession || !track) return;
+    if ('MediaMetadata' in window) {
+      const artwork = track.artwork
+        || `https://i.ytimg.com/vi/${encodeURIComponent(track.id)}/hqdefault.jpg`;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.name || 'Unknown track',
+        artist: track.artist_name || 'Unknown artist',
+        album: track.album_name || '',
+        artwork: [{ src: artwork, sizes: '512x512', type: 'image/jpeg' }],
+      });
+    }
+    this.updateMediaSessionPlaybackState();
+  }
+
+  updateMediaSessionPlaybackState() {
+    if (navigator.mediaSession) {
+      navigator.mediaSession.playbackState = this.isPlaying ? 'playing' : 'paused';
+    }
+  }
+
+  updateMediaSessionPosition(position, duration) {
+    if (!navigator.mediaSession?.setPositionState || duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration,
+        playbackRate: 1,
+        position: Math.min(position, duration),
+      });
+    } catch (error) {
+      console.debug('Could not update media session position:', error);
+    }
   }
 
   setQueue(tracks, startIndex = 0) {
@@ -96,7 +171,15 @@ class YouTubeAudioPlayer {
     this.queueIndex = Number.isInteger(startIndex) ? startIndex : 0;
   }
 
-  async loadTrack(track) {
+  async loadTrack(track, startAt = 0) {
+    this.prepareTrack(track, startAt, true);
+  }
+
+  async restoreTrack(track, startAt = 0) {
+    this.prepareTrack(track, startAt, false);
+  }
+
+  prepareTrack(track, startAt, autoplay) {
     if (!track?.id) return;
     this.currentTrack = track;
     this.queueIndex = this.queue.findIndex(item => item.id === track.id);
@@ -104,25 +187,37 @@ class YouTubeAudioPlayer {
       this.queue = [track];
       this.queueIndex = 0;
     }
+    this.currentPosition = Math.max(0, Number(startAt) || 0);
+    this.duration = 0;
+    this.pendingLoad = { track, startAt: this.currentPosition, autoplay };
+    this.updateMediaSessionMetadata(track);
     if (this.onTrackChange) this.onTrackChange(track);
-    if (!this.ready) this.init();
-    if (this.player?.loadVideoById) {
-      this.player.loadVideoById(track.id);
-      this.player.setVolume(this.volume);
-    } else {
-      setTimeout(() => {
-        if (this.player?.loadVideoById) this.player.loadVideoById(track.id);
-      }, 500);
-    }
+    this.init();
+    this.flushPendingLoad();
+  }
+
+  flushPendingLoad() {
+    if (!this.playerReady || !this.pendingLoad) return;
+    const { track, startAt, autoplay } = this.pendingLoad;
+    this.pendingLoad = null;
+    const video = { videoId: track.id, startSeconds: startAt };
+    if (autoplay) this.player.loadVideoById(video);
+    else this.player.cueVideoById(video);
+    this.player.setVolume(this.volume);
   }
 
   play() {
-    if (!this.player?.playVideo) return;
+    if (this.pendingLoad) {
+      this.pendingLoad.autoplay = true;
+      this.flushPendingLoad();
+      return;
+    }
+    if (!this.playerReady || !this.player?.playVideo) return;
     this.player.playVideo();
   }
 
   pause() {
-    if (!this.player?.pauseVideo) return;
+    if (!this.playerReady || !this.player?.pauseVideo) return;
     this.player.pauseVideo();
   }
 
@@ -146,7 +241,8 @@ class YouTubeAudioPlayer {
   }
 
   seek(seconds) {
-    if (this.player?.seekTo) this.player.seekTo(Number(seconds) || 0, true);
+    this.currentPosition = Math.max(0, Number(seconds) || 0);
+    if (this.playerReady && this.player?.seekTo) this.player.seekTo(this.currentPosition, true);
   }
 
   setShuffle(value) {
