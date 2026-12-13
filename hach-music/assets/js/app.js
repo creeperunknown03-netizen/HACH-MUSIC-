@@ -132,7 +132,7 @@ const App = {
         artist: song.artist,
         album_name: '',
         album_id: '',
-        artwork: song.thumbnail || '',
+        artwork: song.artwork || song.thumbnail || '',
         duration: song.duration || 0,
         type: 'song',
         hasLyrics: true,
@@ -161,8 +161,6 @@ const App = {
       lyricsId: song.lyricsId || null,
       url: song.url || '',
       playCount: song.playCount || 0,
-      audioUrl: audioSource?.url || '',
-      audioQuality: audioSource?.quality || '',
     };
   },
 
@@ -371,7 +369,7 @@ const App = {
           `).join('')}
         </div>
         <button class="btn-secondary eq-reset" id="eq-reset" type="button">Reset equalizer</button>
-        <p class="settings-note">Equalizer changes are applied to playback through the Web Audio API.</p>
+        <p class="settings-note">YouTube playback does not support crossfade or audio equalization, so these controls do not change the sound.</p>
       </section>
     `;
 

@@ -16,6 +16,16 @@ class YouTubeAudioPlayer {
     this.onTrackEnd = null;
     this.onError = null;
     this.onStateChange = null;
+    this.isCrossfadeEnabled = false;
+    this.crossfadeDuration = 3;
+    this.eqPresets = {
+      Flat: { bass: 0, lowMid: 0, mid: 0, highMid: 0, treble: 0 },
+      'Bass Boost': { bass: 6, lowMid: 2, mid: 0, highMid: 0, treble: 0 },
+      Rock: { bass: 4, lowMid: 1, mid: -1, highMid: 3, treble: 4 },
+      Pop: { bass: 1, lowMid: 2, mid: 3, highMid: 2, treble: 1 },
+    };
+    this.eqValues = { ...this.eqPresets.Flat };
+    this.currentPreset = 'Flat';
   }
 
   init() {
@@ -147,10 +157,27 @@ class YouTubeAudioPlayer {
     this.repeatMode = ['off', 'all', 'one'].includes(mode) ? mode : 'off';
   }
 
-  setCrossfade() {}
-  applyEQPreset() {}
-  resetEQ() {}
-  setEQBand() {}
+  setCrossfade(enabled, duration = this.crossfadeDuration) {
+    this.isCrossfadeEnabled = Boolean(enabled);
+    this.crossfadeDuration = Math.max(0.5, Math.min(12, Number(duration) || 0.5));
+  }
+
+  applyEQPreset(name) {
+    const preset = this.eqPresets[name];
+    if (!preset) return;
+    this.eqValues = { ...preset };
+    this.currentPreset = name;
+  }
+
+  resetEQ() {
+    this.applyEQPreset('Flat');
+  }
+
+  setEQBand(band, value) {
+    if (!Object.hasOwn(this.eqValues, band)) return;
+    this.eqValues[band] = Math.max(-12, Math.min(12, Number(value) || 0));
+    this.currentPreset = 'Custom';
+  }
 
   isFavourite() { return false; }
 }

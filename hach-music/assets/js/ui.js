@@ -198,6 +198,25 @@ const UI = {
   },
 
   // Player UI
+  setTrackArtwork(image, track) {
+    const youtubeThumbnail = track?.id
+      ? `https://i.ytimg.com/vi/${encodeURIComponent(track.id)}/hqdefault.jpg`
+      : '';
+    const defaultArtwork = 'assets/icons/hach-music-192.png';
+    let tryingYoutubeThumbnail = false;
+
+    image.onerror = () => {
+      if (!tryingYoutubeThumbnail && youtubeThumbnail) {
+        tryingYoutubeThumbnail = true;
+        image.src = youtubeThumbnail;
+        return;
+      }
+      image.onerror = null;
+      image.src = defaultArtwork;
+    };
+    image.src = track?.artwork || youtubeThumbnail || defaultArtwork;
+  },
+
   updatePlayerUI(track) {
     if (!track) {
       this.els.playerSongTitle.textContent = 'Select a song';
@@ -214,18 +233,18 @@ const UI = {
     // Bottom player
     this.els.playerSongTitle.textContent = track.name;
     this.els.playerSongArtist.textContent = track.artist_name;
-    this.els.playerArtworkImg.src = artwork;
+    this.setTrackArtwork(this.els.playerArtworkImg, track);
 
     // Expanded bar
     this.els.expandedSongTitle.textContent = track.name;
     this.els.expandedSongArtist.textContent = track.artist_name;
-    this.els.expandedArtworkImg.src = artwork;
+    this.setTrackArtwork(this.els.expandedArtworkImg, track);
 
     // Immersive player
     this.els.immersiveSongTitle.textContent = track.name;
     this.els.immersiveSongArtist.textContent = track.artist_name;
     this.els.immersiveSongAlbum.textContent = track.album_name || '';
-    this.els.immersiveArtwork.src = artwork;
+    this.setTrackArtwork(this.els.immersiveArtwork, track);
 
     // Ambient glow based on artwork
     if (artwork) {
@@ -375,9 +394,9 @@ const UI = {
       const artwork = document.createElement('div');
       artwork.className = 'queue-item-artwork';
       const image = document.createElement('img');
-      image.src = track.artwork || '';
       image.alt = '';
       image.loading = 'lazy';
+      this.setTrackArtwork(image, track);
       artwork.appendChild(image);
 
       const info = document.createElement('div');
@@ -469,6 +488,7 @@ const UI = {
       </button>
       ${isSong ? '<button class="card-queue" type="button" title="Add to queue" aria-label="Add to queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : ''}
     `;
+    this.setTrackArtwork(card.querySelector('.card-artwork'), cardItem);
     card.addEventListener('click', (e) => {
       if (e.target.closest('.card-play, .card-queue')) return;
       if (isSong) App.playTrack(cardItem, queueTracks);
