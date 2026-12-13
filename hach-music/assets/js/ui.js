@@ -1,0 +1,558 @@
+﻿/* ==========================================================================
+   HACH MUSIC — UI Module
+   ========================================================================== */
+
+const UI = {
+  // Elements
+  els: {},
+
+  init() {
+    this.cacheElements();
+    this.bindGlobalEvents();
+  },
+
+  cacheElements() {
+    this.els = {
+      views: document.querySelectorAll('.view'),
+      navItems: document.querySelectorAll('.nav-item'),
+      sidebar: document.getElementById('sidebar'),
+      mainContent: document.getElementById('main-content'),
+      viewContainer: document.getElementById('view-container'),
+      bottomPlayer: document.getElementById('bottom-player'),
+      playerCollapsed: document.getElementById('player-collapsed'),
+      playerExpandedBar: document.getElementById('player-expanded-bar'),
+      immersivePlayer: document.getElementById('immersive-player'),
+      queuePanel: document.getElementById('queue-panel'),
+      queueList: document.getElementById('queue-list'),
+      queueCount: document.getElementById('queue-count'),
+      queueBackdrop: document.getElementById('queue-backdrop'),
+      toastContainer: document.getElementById('toast-container'),
+
+      // Player controls
+      btnPlayPauseMini: document.getElementById('btn-play-pause-mini'),
+      btnPrevMini: document.getElementById('btn-prev-mini'),
+      btnNextMini: document.getElementById('btn-next-mini'),
+      btnQueueMini: document.getElementById('btn-queue-mini'),
+      btnExpandPlayer: document.getElementById('btn-expand-player'),
+      btnCloseImmersive: document.getElementById('btn-close-immersive'),
+      btnMinimizeImmersive: document.getElementById('btn-minimize-immersive'),
+      btnPlayPauseBar: document.getElementById('btn-play-pause-bar'),
+      btnPrevBar: document.getElementById('btn-prev-bar'),
+      btnNextBar: document.getElementById('btn-next-bar'),
+      btnShuffleBar: document.getElementById('btn-shuffle-bar'),
+      btnRepeatBar: document.getElementById('btn-repeat-bar'),
+      btnFavouriteBar: document.getElementById('btn-favourite-bar'),
+      btnQueueBar: document.getElementById('btn-queue-bar'),
+      btnCloseQueue: document.getElementById('btn-close-queue'),
+      btnClearQueue: document.getElementById('btn-clear-queue'),
+      btnVolumeBar: document.getElementById('btn-volume-bar'),
+      volumeSliderBar: document.getElementById('volume-slider-bar'),
+      expandedSeek: document.getElementById('expanded-seek'),
+      expandedTimeCurrent: document.getElementById('expanded-time-current'),
+      expandedTimeDuration: document.getElementById('expanded-time-duration'),
+
+      // Immersive controls
+      immersiveBtnPlayPause: document.getElementById('immersive-btn-play-pause'),
+      immersiveBtnPrev: document.getElementById('immersive-btn-prev'),
+      immersiveBtnNext: document.getElementById('immersive-btn-next'),
+      immersiveBtnShuffle: document.getElementById('immersive-btn-shuffle'),
+      immersiveBtnRepeat: document.getElementById('immersive-btn-repeat'),
+      immersiveBtnFavourite: document.getElementById('immersive-btn-favourite'),
+      immersiveSeek: document.getElementById('immersive-seek'),
+      immersiveTimeCurrent: document.getElementById('immersive-time-current'),
+      immersiveTimeDuration: document.getElementById('immersive-time-duration'),
+      immersiveArtwork: document.getElementById('immersive-artwork'),
+      immersiveSongTitle: document.getElementById('immersive-song-title'),
+      immersiveSongArtist: document.getElementById('immersive-song-artist'),
+      immersiveSongAlbum: document.getElementById('immersive-song-album'),
+      immersiveGlow: document.getElementById('immersive-glow'),
+      btnToggleLyrics: document.getElementById('btn-toggle-lyrics'),
+      lyricsContainer: document.getElementById('lyrics-container'),
+      lyricsPlaceholder: document.getElementById('lyrics-placeholder'),
+      lyricsLines: document.getElementById('lyrics-lines'),
+
+      // Bottom player info
+      playerArtworkImg: document.getElementById('player-artwork-img'),
+      playerSongTitle: document.getElementById('player-song-title'),
+      playerSongArtist: document.getElementById('player-song-artist'),
+      expandedArtworkImg: document.getElementById('expanded-artwork-img'),
+      expandedSongTitle: document.getElementById('expanded-song-title'),
+      expandedSongArtist: document.getElementById('expanded-song-artist'),
+
+      // Search
+      searchInput: document.getElementById('search-input'),
+      btnClearSearch: document.getElementById('btn-clear-search'),
+      searchSuggestions: document.getElementById('search-suggestions'),
+      searchHistory: document.getElementById('search-history'),
+      searchResults: document.getElementById('search-results'),
+      resultsGrid: document.getElementById('results-grid'),
+      resultsTitle: document.getElementById('results-title'),
+      resultsCount: document.getElementById('results-count'),
+      searchLoadMoreContainer: document.getElementById('search-load-more-container'),
+      btnLoadMoreResults: document.getElementById('btn-load-more-results'),
+      resultsEmpty: document.getElementById('results-empty'),
+      resultsLoading: document.getElementById('results-loading'),
+      historyList: document.getElementById('history-list'),
+      btnClearHistory: document.getElementById('btn-clear-history'),
+
+      // API status
+      apiStatus: document.getElementById('api-status'),
+      apiStatusText: document.getElementById('api-status-text'),
+    };
+  },
+
+  bindGlobalEvents() {
+    // Nav items
+    this.els.navItems.forEach(item => {
+      item.addEventListener('click', () => {
+        const view = item.dataset.view;
+        if (view) App.router.navigate(view);
+      });
+    });
+
+    // Bottom player
+    this.els.btnPlayPauseMini.addEventListener('click', () => App.togglePlayPause());
+    this.els.btnPrevMini.addEventListener('click', () => App.previousTrack());
+    this.els.btnNextMini.addEventListener('click', () => App.nextTrack());
+    this.els.btnQueueMini.addEventListener('click', () => this.openQueue());
+    this.els.btnExpandPlayer.addEventListener('click', () => App.openImmersivePlayer());
+
+    // Immersive player
+    this.els.btnCloseImmersive.addEventListener('click', () => App.closeImmersivePlayer());
+    this.els.btnMinimizeImmersive.addEventListener('click', () => App.closeImmersivePlayer());
+    this.els.immersiveBtnPlayPause.addEventListener('click', () => App.togglePlayPause());
+    this.els.immersiveBtnPrev.addEventListener('click', () => App.previousTrack());
+    this.els.immersiveBtnNext.addEventListener('click', () => App.nextTrack());
+    this.els.btnToggleLyrics.addEventListener('click', () => App.toggleLyrics());
+
+    // Expanded bar controls
+    this.els.btnPlayPauseBar.addEventListener('click', () => App.togglePlayPause());
+    this.els.btnPrevBar.addEventListener('click', () => App.previousTrack());
+    this.els.btnNextBar.addEventListener('click', () => App.nextTrack());
+    this.els.btnShuffleBar.addEventListener('click', () => App.toggleShuffle());
+    this.els.btnRepeatBar.addEventListener('click', () => App.toggleRepeat());
+    this.els.btnFavouriteBar.addEventListener('click', () => App.toggleFavorite());
+    this.els.btnQueueBar.addEventListener('click', () => this.openQueue());
+    this.els.btnCloseQueue.addEventListener('click', () => this.closeQueue());
+    this.els.queueBackdrop.addEventListener('click', () => this.closeQueue());
+    this.els.btnClearQueue.addEventListener('click', () => App.clearQueue());
+    this.els.btnVolumeBar.addEventListener('click', () => App.toggleMute());
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.closeQueue();
+    });
+
+    // Volume slider
+    this.els.volumeSliderBar.addEventListener('input', (e) => {
+      App.setVolume(parseFloat(e.target.value));
+    });
+
+    // Seek bars
+    this.els.expandedSeek.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      const time = (val / 100) * (audioPlayer.duration || 0);
+      App.seek(time);
+    });
+
+    this.els.immersiveSeek.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      const time = (val / 100) * (audioPlayer.duration || 0);
+      App.seek(time);
+    });
+
+    // Search
+    this.els.searchInput.addEventListener('input', (e) => {
+      App.handleSearchInput(e.target.value);
+    });
+    this.els.btnLoadMoreResults.addEventListener('click', () => App.loadMoreSearchResults());
+    this.els.btnClearSearch.addEventListener('click', () => {
+      this.els.searchInput.value = '';
+      this.els.btnClearSearch.classList.remove('visible');
+      this.els.searchSuggestions.style.display = 'none';
+      App.handleSearchInput('');
+    });
+
+    // Clear history
+    if (this.els.btnClearHistory) {
+      this.els.btnClearHistory.addEventListener('click', () => {
+        App.searchHistory = [];
+        UI.renderHistory([]);
+      });
+    }
+  },
+
+  // Navigation
+  navigateTo(viewName) {
+    // Update nav items
+    this.els.navItems.forEach(item => {
+      item.classList.toggle('active', item.dataset.view === viewName);
+    });
+
+    // Update views
+    this.els.views.forEach(view => {
+      view.classList.toggle('active', view.id === `view-${viewName}`);
+    });
+
+    // Scroll to top
+    this.els.mainContent.scrollTop = 0;
+  },
+
+  // Player UI
+  updatePlayerUI(track) {
+    if (!track) {
+      this.els.playerSongTitle.textContent = 'Select a song';
+      this.els.playerSongArtist.textContent = '';
+      this.els.playerArtworkImg.src = '';
+      this.els.expandedSongTitle.textContent = '';
+      this.els.expandedSongArtist.textContent = '';
+      this.els.expandedArtworkImg.src = '';
+      return;
+    }
+
+    const artwork = track.artwork || '';
+
+    // Bottom player
+    this.els.playerSongTitle.textContent = track.name;
+    this.els.playerSongArtist.textContent = track.artist_name;
+    this.els.playerArtworkImg.src = artwork;
+
+    // Expanded bar
+    this.els.expandedSongTitle.textContent = track.name;
+    this.els.expandedSongArtist.textContent = track.artist_name;
+    this.els.expandedArtworkImg.src = artwork;
+
+    // Immersive player
+    this.els.immersiveSongTitle.textContent = track.name;
+    this.els.immersiveSongArtist.textContent = track.artist_name;
+    this.els.immersiveSongAlbum.textContent = track.album_name || '';
+    this.els.immersiveArtwork.src = artwork;
+
+    // Ambient glow based on artwork
+    if (artwork) {
+      this.els.immersiveGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.35) 0%, transparent 60%)`;
+      document.documentElement.style.setProperty('--immersive-glow-color', artwork);
+    } else {
+      this.els.immersiveGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.3) 0%, transparent 60%)`;
+    }
+
+    // Update favourite state
+    const isFav = audioPlayer.isFavourite(track.id);
+    this.updateFavouriteUI(isFav);
+  },
+
+  updateFavouriteUI(isFavourite) {
+    const fill = isFavourite ? 'var(--text-primary)' : 'none';
+    const stroke = isFavourite ? 'var(--text-primary)' : 'var(--text-muted)';
+
+    const favSvgBar = this.els.btnFavouriteBar.querySelector('svg');
+    if (favSvgBar) {
+      favSvgBar.style.fill = fill;
+      favSvgBar.style.stroke = stroke;
+    }
+
+    const favSvgImm = this.els.immersiveBtnFavourite.querySelector('svg');
+    if (favSvgImm) {
+      favSvgImm.style.fill = fill;
+      favSvgImm.style.stroke = stroke;
+    }
+  },
+
+  updatePlayPauseUI(isPlaying) {
+    const icon = isPlaying
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+
+    [this.els.btnPlayPauseMini, this.els.btnPlayPauseBar, this.els.immersiveBtnPlayPause].forEach(btn => {
+      if (btn) btn.innerHTML = icon;
+    });
+  },
+
+  updateTimeUI(currentTime, duration) {
+    const formatTime = (sec) => {
+      if (!sec || isNaN(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    };
+
+    this.els.expandedTimeCurrent.textContent = formatTime(currentTime);
+    this.els.expandedTimeDuration.textContent = formatTime(duration);
+    this.els.immersiveTimeCurrent.textContent = formatTime(currentTime);
+    this.els.immersiveTimeDuration.textContent = formatTime(duration);
+
+    const pct = duration ? (currentTime / duration) * 100 : 0;
+    this.els.expandedSeek.value = pct;
+    this.els.immersiveSeek.value = pct;
+  },
+
+  // Immersive player
+  openImmersive() {
+    this.els.immersivePlayer.style.display = 'flex';
+    requestAnimationFrame(() => {
+      this.els.immersivePlayer.classList.add('active');
+    });
+    document.body.style.overflow = 'hidden';
+  },
+
+  closeImmersive() {
+    this.els.immersivePlayer.classList.remove('active');
+    setTimeout(() => {
+      this.els.immersivePlayer.style.display = 'none';
+      this.els.lyricsContainer.classList.remove('visible');
+    }, 400);
+    document.body.style.overflow = '';
+  },
+
+  toggleLyrics() {
+    this.els.lyricsContainer.classList.toggle('visible');
+  },
+
+  renderLyrics(lines) {
+    this.els.lyricsLines.innerHTML = '';
+    if (!lines || lines.length === 0) {
+      this.els.lyricsPlaceholder.style.display = 'flex';
+      this.els.lyricsLines.style.display = 'none';
+      return;
+    }
+    this.els.lyricsPlaceholder.style.display = 'none';
+    this.els.lyricsLines.style.display = 'flex';
+    lines.forEach((line, idx) => {
+      const el = document.createElement('div');
+      el.className = 'lyric-line';
+      el.textContent = line.text;
+      el.dataset.start = line.start;
+      el.dataset.index = idx;
+      this.els.lyricsLines.appendChild(el);
+    });
+  },
+
+  updateLyricLine(currentTime) {
+    const lines = this.els.lyricsLines.querySelectorAll('.lyric-line');
+    if (lines.length === 0) return;
+    let activeIdx = -1;
+    lines.forEach((el, idx) => {
+      const start = parseFloat(el.dataset.start);
+      const next = lines[idx + 1] ? parseFloat(lines[idx + 1].dataset.start) : Infinity;
+      if (currentTime >= start && currentTime < next) {
+        el.classList.add('active');
+        activeIdx = idx;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else {
+        el.classList.remove('active');
+      }
+    });
+  },
+
+  // Queue
+  openQueue() {
+    this.renderQueue(audioPlayer.queue, audioPlayer.queueIndex);
+    this.els.queuePanel.style.display = 'flex';
+  },
+  closeQueue() {
+    this.els.queuePanel.style.display = 'none';
+  },
+  renderQueue(queue, currentIndex) {
+    const list = this.els.queueList;
+    list.innerHTML = '';
+    const firstIndex = currentIndex >= 0 ? currentIndex : 0;
+    const upcomingCount = currentIndex >= 0
+      ? Math.max(0, queue.length - currentIndex - 1)
+      : queue.length;
+    this.els.queueCount.textContent = `${upcomingCount} ${upcomingCount === 1 ? 'track' : 'tracks'} up next`;
+
+    if (queue.length === 0 || firstIndex >= queue.length) {
+      const empty = document.createElement('div');
+      empty.className = 'queue-empty';
+      empty.textContent = 'Your queue is empty. Add a song or album to get started.';
+      list.appendChild(empty);
+      return;
+    }
+
+    queue.slice(firstIndex).forEach((track, offset) => {
+      const idx = firstIndex + offset;
+      const item = document.createElement('div');
+      item.className = `queue-item ${idx === currentIndex ? 'active' : ''}`;
+      const artwork = document.createElement('div');
+      artwork.className = 'queue-item-artwork';
+      const image = document.createElement('img');
+      image.src = track.artwork || '';
+      image.alt = '';
+      image.loading = 'lazy';
+      artwork.appendChild(image);
+
+      const info = document.createElement('div');
+      info.className = 'queue-item-info';
+      const title = document.createElement('div');
+      title.className = 'queue-item-title';
+      title.textContent = track.name || 'Unknown track';
+      const artist = document.createElement('div');
+      artist.className = 'queue-item-artist';
+      artist.textContent = track.artist_name || 'Unknown artist';
+      info.append(title, artist);
+
+      item.append(artwork, info);
+      if (idx === currentIndex) {
+        const nowPlaying = document.createElement('span');
+        nowPlaying.className = 'queue-now-playing';
+        nowPlaying.textContent = 'Playing';
+        item.appendChild(nowPlaying);
+      } else {
+        const remove = document.createElement('button');
+        remove.className = 'btn-icon queue-remove';
+        remove.type = 'button';
+        remove.title = 'Remove from queue';
+        remove.setAttribute('aria-label', 'Remove from queue');
+        remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>';
+        remove.addEventListener('click', (event) => {
+          event.stopPropagation();
+          App.removeQueueItem(idx);
+        });
+        item.appendChild(remove);
+      }
+
+      item.addEventListener('click', () => App.playQueueIndex(idx));
+      list.appendChild(item);
+    });
+  },
+
+  // Search
+  showSearchResults() {
+    this.els.searchHistory.style.display = 'none';
+    this.els.searchSuggestions.style.display = 'none';
+    this.els.searchResults.style.display = 'block';
+  },
+  showSearchHistory() {
+    this.setSearchMoreState(false);
+    this.els.searchHistory.style.display = 'block';
+    this.els.searchSuggestions.style.display = 'none';
+    this.els.searchResults.style.display = 'none';
+  },
+  setSearchLoading(loading) {
+    this.els.resultsLoading.style.display = loading ? 'flex' : 'none';
+    this.els.resultsGrid.style.display = loading ? 'none' : 'grid';
+    this.els.resultsEmpty.style.display = 'none';
+  },
+  setSearchEmpty(show) {
+    this.els.resultsEmpty.style.display = show ? 'flex' : 'none';
+    this.els.resultsGrid.style.display = show ? 'none' : 'grid';
+  },
+  setSearchMoreState(show, loading = false) {
+    const button = this.els.btnLoadMoreResults;
+    this.els.searchLoadMoreContainer.style.display = show ? 'flex' : 'none';
+    button.disabled = loading;
+    button.setAttribute('aria-busy', loading ? 'true' : 'false');
+    button.textContent = loading ? 'Loading...' : 'Load more results';
+  },
+  renderSearchResults(results) {
+    this.els.resultsGrid.innerHTML = '';
+    const queueTracks = results.filter(item => item.type === 'song');
+    results.forEach(item => {
+      const card = this.createResultCard(item, queueTracks);
+      this.els.resultsGrid.appendChild(card);
+    });
+  },
+  createResultCard(item, queueTracks = []) {
+    const cardItem = item.type ? item : { ...item, type: 'song' };
+    const isSong = cardItem.type === 'song';
+    const artwork = cardItem.artwork || '';
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-glow"></div>
+      <img class="card-artwork" src="${artwork}" alt="${cardItem.name}" loading="lazy">
+      <div class="card-info">
+        <div class="card-title">${cardItem.name}</div>
+        <div class="card-subtitle">${isSong ? cardItem.artist_name : (cardItem.curator_name || cardItem.artist_name || '')}</div>
+      </div>
+      <button class="card-play" title="Play">
+        <svg viewBox="0 0 24 24" fill="white" width="16" height="16"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+      ${isSong ? '<button class="card-queue" type="button" title="Add to queue" aria-label="Add to queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : ''}
+    `;
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.card-play, .card-queue')) return;
+      if (isSong) App.playTrack(cardItem, queueTracks);
+      else App.openItemDetail(cardItem);
+    });
+    card.querySelector('.card-play').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isSong) App.playTrack(cardItem, queueTracks);
+    });
+    const queueButton = card.querySelector('.card-queue');
+    if (queueButton) {
+      queueButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        App.addTrackToQueue(cardItem);
+      });
+    }
+    return card;
+  },
+
+  renderSearchSuggestions(suggestions) {
+    this.els.searchSuggestions.innerHTML = '';
+    suggestions.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.textContent = s;
+      div.addEventListener('click', () => {
+        this.els.searchInput.value = s;
+        App.performSearch(s);
+      });
+      this.els.searchSuggestions.appendChild(div);
+    });
+    this.els.searchSuggestions.style.display = suggestions.length ? 'block' : 'none';
+  },
+
+  renderHistory(history) {
+    this.els.historyList.innerHTML = '';
+    history.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.textContent = s;
+      div.addEventListener('click', () => {
+        this.els.searchInput.value = s;
+        App.performSearch(s);
+      });
+      this.els.historyList.appendChild(div);
+    });
+  },
+
+  // Home sections
+  renderHomeSection(sectionId, items, type = 'song') {
+    const container = document.getElementById(sectionId);
+    if (!container) return;
+    container.innerHTML = '';
+    const typedItems = items.map(item => item.type ? item : { ...item, type });
+    const queueTracks = type === 'song' ? typedItems : [];
+    typedItems.forEach(item => {
+      const card = this.createResultCard(item, queueTracks);
+      container.appendChild(card);
+    });
+  },
+
+  // Toast
+  toast(message, type = 'info') {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = message;
+    this.els.toastContainer.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 300);
+    }, 3000);
+  },
+
+  setAPIStatus(connected) {
+    const indicator = this.els.apiStatus;
+    const text = this.els.apiStatusText;
+    if (connected) {
+      indicator.classList.add('connected');
+      text.textContent = 'Connected';
+    } else {
+      indicator.classList.remove('connected');
+      text.textContent = 'Disconnected';
+    }
+  },
+};
+
+window.UI = UI;
