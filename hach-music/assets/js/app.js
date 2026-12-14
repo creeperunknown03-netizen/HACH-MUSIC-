@@ -17,6 +17,7 @@ const App = {
   searchPageSize: 40,
   isSearchResultsVisible: false,
   isInitialized: false,
+  isPageExiting: false,
   lastPlaybackSaveAt: 0,
 
   init() {
@@ -25,7 +26,13 @@ const App = {
     UI.init();
     this.bindAudioEvents();
     this.restorePlaybackState();
-    window.addEventListener('pagehide', () => this.savePlaybackState());
+    window.addEventListener('pagehide', () => this.handlePageExit());
+    window.addEventListener('beforeunload', () => this.handlePageExit());
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted || !this.isPageExiting) return;
+      this.isPageExiting = false;
+      audioPlayer.reinitializePaused();
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') this.savePlaybackState();
     });
@@ -75,7 +82,7 @@ const App = {
     localStorage.setItem(this.storageKey(key), value);
   },
 
-  savePlaybackState(position = audioPlayer.getCurrentTime()) {
+  savePlaybackState(position = audioPlayer.getCurrentTime(), { wasPlaying = audioPlayer.isPlaying } = {}) {
     if (!audioPlayer.currentTrack) return;
     try {
       const state = {
@@ -83,13 +90,20 @@ const App = {
         queue: audioPlayer.queue,
         queueIndex: audioPlayer.queueIndex,
         position: Math.max(0, Number(position) || 0),
-        wasPlaying: audioPlayer.isPlaying,
+        wasPlaying,
       };
       localStorage.setItem(this.storageKey('playback_state'), JSON.stringify(state));
       this.lastPlaybackSaveAt = Date.now();
     } catch (error) {
       console.error('Could not save playback state:', error);
     }
+  },
+
+  handlePageExit() {
+    if (this.isPageExiting) return;
+    this.isPageExiting = true;
+    this.savePlaybackState(undefined, { wasPlaying: false });
+    audioPlayer.shutdown();
   },
 
   restorePlaybackState() {

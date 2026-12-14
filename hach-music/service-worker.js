@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hach-music-shell-v5';
+const CACHE_NAME = 'hach-music-shell-v6';
 const CORE_ASSETS = [
   './',
   './index.html',

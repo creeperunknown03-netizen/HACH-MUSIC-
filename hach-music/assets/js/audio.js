@@ -13,6 +13,7 @@ class YouTubeAudioPlayer {
     this.players = [];
     this.activePlayerIndex = 0;
     this.ready = false;
+    this.playerGeneration = 0;
     this.playerReady = false;
     this.timer = null;
     this.deckReady = [false, false];
@@ -53,6 +54,8 @@ class YouTubeAudioPlayer {
   createPlayer() {
     if (this.ready || !window.YT?.Player) return;
     this.ready = true;
+    this.ensurePlayerHosts();
+    const generation = ++this.playerGeneration;
     this.players = ['youtube-player', 'youtube-player-standby'].map((elementId, index) => (
       new YT.Player(elementId, {
         width: '1',
@@ -60,18 +63,36 @@ class YouTubeAudioPlayer {
         playerVars: { autoplay: 0, playsinline: 1, origin: window.location.origin },
         events: {
           onReady: () => {
+            if (generation !== this.playerGeneration) return;
             this.deckReady[index] = true;
             this.players[index].setVolume(index === this.activePlayerIndex ? this.volume : 0);
             this.syncActivePlayers();
             this.startTimer();
             this.flushPendingLoad();
           },
-          onStateChange: event => this.handlePlayerState(index, event),
-          onError: event => this.handlePlayerError(index, event),
+          onStateChange: event => {
+            if (generation === this.playerGeneration) this.handlePlayerState(index, event);
+          },
+          onError: event => {
+            if (generation === this.playerGeneration) this.handlePlayerError(index, event);
+          },
         },
       })
     ));
     this.syncActivePlayers();
+  }
+
+  ensurePlayerHosts() {
+    ['youtube-player', 'youtube-player-standby'].forEach(id => {
+      const current = document.getElementById(id);
+      if (current?.tagName === 'DIV') return;
+      const host = document.createElement('div');
+      host.id = id;
+      host.className = 'youtube-audio-deck';
+      host.setAttribute('aria-hidden', 'true');
+      if (current) current.replaceWith(host);
+      else document.body.appendChild(host);
+    });
   }
 
   syncActivePlayers() {
@@ -313,6 +334,66 @@ class YouTubeAudioPlayer {
       this.standbyPlayer.setVolume(0);
     }
     this.player?.setVolume(this.volume);
+  }
+
+  shutdown() {
+    const position = this.getCurrentTime();
+    this.currentPosition = Number.isFinite(position) ? Math.max(0, position) : this.currentPosition;
+    this.cancelCrossfade();
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    this.fadeTimer = null;
+
+    const mediaSession = navigator.mediaSession;
+    if (mediaSession) {
+      ['play', 'pause', 'previoustrack', 'nexttrack', 'seekto', 'seekbackward', 'seekforward']
+        .forEach(action => {
+          try {
+            mediaSession.setActionHandler(action, null);
+          } catch (error) {
+            console.debug(`Could not release media session action "${action}":`, error);
+          }
+        });
+      mediaSession.playbackState = 'none';
+      mediaSession.metadata = null;
+    }
+    this.mediaSessionInitialized = false;
+
+    this.isPlaying = false;
+    this.pendingLoad = this.currentTrack
+      ? { track: this.currentTrack, startAt: this.currentPosition, autoplay: false }
+      : null;
+    this.playerGeneration += 1;
+    this.players.forEach(player => {
+      if (!player) return;
+      try {
+        player.stopVideo?.();
+        player.destroy?.();
+      } catch (error) {
+        console.warn('Could not fully release a YouTube playback deck:', error);
+      }
+    });
+
+    this.players = [];
+    this.deckReady = [false, false];
+    this.player = null;
+    this.standbyPlayer = null;
+    this.playerReady = false;
+    this.ready = false;
+    this.activePlayerIndex = 0;
+  }
+
+  reinitializePaused() {
+    this.isPlaying = false;
+    if (this.currentTrack) {
+      this.pendingLoad = {
+        track: this.currentTrack,
+        startAt: this.currentPosition,
+        autoplay: false,
+      };
+    }
+    this.init();
   }
 
   flushPendingLoad() {
