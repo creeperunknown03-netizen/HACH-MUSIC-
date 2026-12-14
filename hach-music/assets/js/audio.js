@@ -9,9 +9,17 @@ class YouTubeAudioPlayer {
     this.volume = 80;
     this.duration = 0;
     this.player = null;
+    this.standbyPlayer = null;
+    this.players = [];
+    this.activePlayerIndex = 0;
     this.ready = false;
     this.playerReady = false;
     this.timer = null;
+    this.deckReady = [false, false];
+    this.preloadedTrackId = null;
+    this.fadePending = null;
+    this.activeFade = null;
+    this.fadeTimer = null;
     this.pendingLoad = null;
     this.currentPosition = 0;
     this.mediaSessionInitialized = false;
@@ -30,6 +38,7 @@ class YouTubeAudioPlayer {
     };
     this.eqValues = { ...this.eqPresets.Flat };
     this.currentPreset = 'Flat';
+    this.supportsEQ = false;
   }
 
   init() {
@@ -42,46 +51,138 @@ class YouTubeAudioPlayer {
   }
 
   createPlayer() {
-    if (this.player || !window.YT?.Player) return;
+    if (this.ready || !window.YT?.Player) return;
     this.ready = true;
-    this.player = new YT.Player('youtube-player', {
-      width: '1',
-      height: '1',
-      playerVars: { autoplay: 0, playsinline: 1, origin: window.location.origin },
-      events: {
-        onReady: () => {
-          this.playerReady = true;
-          this.player.setVolume(this.volume);
-          this.startTimer();
-          this.flushPendingLoad();
+    this.players = ['youtube-player', 'youtube-player-standby'].map((elementId, index) => (
+      new YT.Player(elementId, {
+        width: '1',
+        height: '1',
+        playerVars: { autoplay: 0, playsinline: 1, origin: window.location.origin },
+        events: {
+          onReady: () => {
+            this.deckReady[index] = true;
+            this.players[index].setVolume(index === this.activePlayerIndex ? this.volume : 0);
+            this.syncActivePlayers();
+            this.startTimer();
+            this.flushPendingLoad();
+          },
+          onStateChange: event => this.handlePlayerState(index, event),
+          onError: event => this.handlePlayerError(index, event),
         },
-        onStateChange: event => {
-          if (event.data === YT.PlayerState.PLAYING) {
-            this.isPlaying = true;
-            this.updateMediaSessionPlaybackState();
-            if (this.onStateChange) this.onStateChange({ isPlaying: true });
-          } else if (event.data === YT.PlayerState.PAUSED) {
-            this.isPlaying = false;
-            this.updateMediaSessionPlaybackState();
-            if (this.onStateChange) this.onStateChange({ isPlaying: false });
-          } else if (event.data === YT.PlayerState.ENDED) {
-            this.isPlaying = false;
-            this.updateMediaSessionPlaybackState();
-            if (this.repeatMode === 'one') {
-              this.play();
-            } else if (this.onTrackEnd) {
-              this.onTrackEnd();
-            }
-          }
-        },
-        onError: event => {
-          const message = event.data === 101 || event.data === 150
-            ? 'This video cannot be embedded or is region-blocked.'
-            : 'This video could not be played. It may be unavailable or region-blocked.';
-          if (this.onError) this.onError(message);
-        },
-      },
-    });
+      })
+    ));
+    this.syncActivePlayers();
+  }
+
+  syncActivePlayers() {
+    this.player = this.players[this.activePlayerIndex] || null;
+    this.standbyPlayer = this.players[1 - this.activePlayerIndex] || null;
+    this.playerReady = Boolean(this.deckReady[this.activePlayerIndex]);
+  }
+
+  handlePlayerState(index, event) {
+    const active = index === this.activePlayerIndex;
+    const isPlaying = event.data === YT.PlayerState.PLAYING;
+
+    if (!active && isPlaying && this.fadePending) {
+      this.activeFade = {
+        ...this.fadePending,
+        startedAt: performance.now(),
+        duration: Math.max(0.5, this.fadePending.duration),
+      };
+      this.fadePending = null;
+      if (this.fadeTimer) clearInterval(this.fadeTimer);
+      this.fadeTimer = setInterval(() => this.updateCrossfade(), 50);
+    }
+
+    if (!active) return;
+    if (isPlaying) {
+      this.isPlaying = true;
+      this.updateMediaSessionPlaybackState();
+      if (this.onStateChange) this.onStateChange({ isPlaying: true });
+    } else if (event.data === YT.PlayerState.PAUSED) {
+      this.isPlaying = false;
+      this.updateMediaSessionPlaybackState();
+      if (this.onStateChange) this.onStateChange({ isPlaying: false });
+    } else if (event.data === YT.PlayerState.ENDED) {
+      if (this.activeFade) {
+        this.completeCrossfade();
+        return;
+      }
+      this.isPlaying = false;
+      this.updateMediaSessionPlaybackState();
+      if (this.repeatMode === 'one') {
+        this.play();
+      } else if (this.onTrackEnd) {
+        this.onTrackEnd();
+      }
+    }
+  }
+
+  handlePlayerError(index, event) {
+    if (index !== this.activePlayerIndex) {
+      if (this.fadePending || this.activeFade) this.cancelCrossfade();
+      this.preloadedTrackId = null;
+    }
+    const message = event.data === 101 || event.data === 150
+      ? 'This video cannot be embedded or is region-blocked.'
+      : 'This video could not be played. It may be unavailable or region-blocked.';
+    if (this.onError) this.onError(message);
+  }
+
+  nextQueueIndex() {
+    if (!this.queue.length || this.queueIndex < 0) return -1;
+    const index = this.queueIndex + 1;
+    return index < this.queue.length ? index : 0;
+  }
+
+  prepareCrossfade(current, duration) {
+    const nextIndex = this.nextQueueIndex();
+    if (nextIndex < 0 || !this.standbyPlayer || !this.deckReady[1 - this.activePlayerIndex]) return;
+    const nextTrack = this.queue[nextIndex];
+    if (this.preloadedTrackId !== nextTrack.id) {
+      this.standbyPlayer.setVolume(0);
+      this.standbyPlayer.cueVideoById({ videoId: nextTrack.id });
+      this.preloadedTrackId = nextTrack.id;
+      return;
+    }
+    if (!this.fadePending && !this.activeFade && duration - current <= this.crossfadeDuration) {
+      const fadeDuration = Math.max(0.5, Math.min(this.crossfadeDuration, duration - current));
+      this.fadePending = { track: nextTrack, queueIndex: nextIndex, duration: fadeDuration };
+      this.standbyPlayer.setVolume(0);
+      this.standbyPlayer.playVideo();
+    }
+  }
+
+  updateCrossfade() {
+    if (!this.activeFade) return;
+    const progress = Math.min(1, (performance.now() - this.activeFade.startedAt) / (this.activeFade.duration * 1000));
+    this.player?.setVolume(Math.round(this.volume * (1 - progress)));
+    this.standbyPlayer?.setVolume(Math.round(this.volume * progress));
+    if (progress < 1) return;
+
+    this.completeCrossfade();
+  }
+
+  completeCrossfade() {
+    if (!this.activeFade) return;
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    this.fadeTimer = null;
+    const outgoing = this.player;
+    outgoing?.pauseVideo();
+    outgoing?.setVolume(0);
+    this.activePlayerIndex = 1 - this.activePlayerIndex;
+    this.syncActivePlayers();
+    this.player?.setVolume(this.volume);
+    this.currentTrack = this.activeFade.track;
+    this.queueIndex = this.activeFade.queueIndex;
+    this.currentPosition = this.player?.getCurrentTime?.() || 0;
+    this.duration = this.player?.getDuration?.() || 0;
+    this.activeFade = null;
+    this.preloadedTrackId = null;
+    this.updateMediaSessionMetadata(this.currentTrack);
+    if (this.onTrackChange) this.onTrackChange(this.currentTrack);
+    if (this.onStateChange) this.onStateChange({ isPlaying: true });
   }
 
   resume() {
@@ -96,9 +197,13 @@ class YouTubeAudioPlayer {
       const duration = this.player.getDuration?.() || this.duration || 0;
       this.currentPosition = current;
       this.duration = duration;
+      this.updateCrossfade();
+      if (this.isCrossfadeEnabled && this.isPlaying && duration > current && this.repeatMode !== 'one') {
+        this.prepareCrossfade(current, duration);
+      }
       this.updateMediaSessionPosition(current, duration);
       if (this.onTimeUpdate) this.onTimeUpdate(current, duration);
-    }, 500);
+    }, 200);
   }
 
   getCurrentTime() {
@@ -181,6 +286,7 @@ class YouTubeAudioPlayer {
 
   prepareTrack(track, startAt, autoplay) {
     if (!track?.id) return;
+    this.cancelCrossfade();
     this.currentTrack = track;
     this.queueIndex = this.queue.findIndex(item => item.id === track.id);
     if (this.queueIndex < 0) {
@@ -194,6 +300,19 @@ class YouTubeAudioPlayer {
     if (this.onTrackChange) this.onTrackChange(track);
     this.init();
     this.flushPendingLoad();
+  }
+
+  cancelCrossfade() {
+    this.fadePending = null;
+    this.activeFade = null;
+    if (this.fadeTimer) clearInterval(this.fadeTimer);
+    this.fadeTimer = null;
+    this.preloadedTrackId = null;
+    if (this.standbyPlayer && this.deckReady[1 - this.activePlayerIndex]) {
+      this.standbyPlayer.pauseVideo();
+      this.standbyPlayer.setVolume(0);
+    }
+    this.player?.setVolume(this.volume);
   }
 
   flushPendingLoad() {
@@ -217,6 +336,7 @@ class YouTubeAudioPlayer {
   }
 
   pause() {
+    if (this.activeFade || this.fadePending) this.cancelCrossfade();
     if (!this.playerReady || !this.player?.pauseVideo) return;
     this.player.pauseVideo();
   }
@@ -238,11 +358,14 @@ class YouTubeAudioPlayer {
   setVolume(value) {
     this.volume = Math.max(0, Math.min(100, Number(value) * 100));
     if (this.player?.setVolume) this.player.setVolume(this.volume);
+    if (this.activeFade) this.standbyPlayer?.setVolume(this.volume);
   }
 
   seek(seconds) {
-    this.currentPosition = Math.max(0, Number(seconds) || 0);
-    if (this.playerReady && this.player?.seekTo) this.player.seekTo(this.currentPosition, true);
+    const target = Math.max(0, Math.min(this.duration || Infinity, Number(seconds) || 0));
+    this.currentPosition = target;
+    if (this.playerReady && this.player?.seekTo) this.player.seekTo(target, true);
+    if (this.onTimeUpdate) this.onTimeUpdate(target, this.duration);
   }
 
   setShuffle(value) {
@@ -256,13 +379,16 @@ class YouTubeAudioPlayer {
   setCrossfade(enabled, duration = this.crossfadeDuration) {
     this.isCrossfadeEnabled = Boolean(enabled);
     this.crossfadeDuration = Math.max(0.5, Math.min(12, Number(duration) || 0.5));
+    if (!this.isCrossfadeEnabled) this.cancelCrossfade();
   }
 
   applyEQPreset(name) {
+    if (!this.supportsEQ) return false;
     const preset = this.eqPresets[name];
     if (!preset) return;
     this.eqValues = { ...preset };
     this.currentPreset = name;
+    return false;
   }
 
   resetEQ() {
@@ -270,9 +396,11 @@ class YouTubeAudioPlayer {
   }
 
   setEQBand(band, value) {
+    if (!this.supportsEQ) return false;
     if (!Object.hasOwn(this.eqValues, band)) return;
     this.eqValues[band] = Math.max(-12, Math.min(12, Number(value) || 0));
     this.currentPreset = 'Custom';
+    return false;
   }
 
   isFavourite() { return false; }

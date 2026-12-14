@@ -1,9 +1,9 @@
-const CACHE_NAME = 'hach-music-shell-v4';
+const CACHE_NAME = 'hach-music-shell-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/css/style.css?v=8',
+  './assets/css/style.css?v=9',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/hach-music-192.png',
   './assets/icons/hach-music-512.png',
@@ -12,8 +12,8 @@ const CORE_ASSETS = [
   './assets/js/pwa.js',
   './assets/js/api.js',
   './assets/js/audio.js',
-  './assets/js/ui.js?v=9',
-  './assets/js/app.js?v=9',
+  './assets/js/ui.js?v=10',
+  './assets/js/app.js?v=10',
 ];
 
 self.addEventListener('install', (event) => {

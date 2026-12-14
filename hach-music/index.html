@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=SF+Pro+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css?v=8">
+    <link rel="stylesheet" href="assets/css/style.css?v=9">
 </head>
 <body>
     <div class="install-guidance" id="install-guidance" role="status" hidden>
@@ -397,7 +397,7 @@
                 <div class="expanded-song" id="expanded-song-title">Song Title</div>
                 <div class="expanded-artist" id="expanded-song-artist">Artist Name</div>
                 <div class="expanded-progress">
-                    <input type="range" id="expanded-seek" min="0" max="100" value="0" aria-label="Seek through the track">
+                    <input type="range" id="expanded-seek" min="0" max="0" step="0.1" value="0" aria-label="Seek through the track">
                 </div>
                 <div class="expanded-time">
                     <span id="expanded-time-current">0:00</span>
@@ -484,7 +484,7 @@
             </div>
 
             <div class="immersive-progress">
-                <input type="range" id="immersive-seek" min="0" max="100" value="0" aria-label="Seek through the track">
+                <input type="range" id="immersive-seek" min="0" max="0" step="0.1" value="0" aria-label="Seek through the track">
                 <div class="immersive-time">
                     <span id="immersive-time-current">0:00</span>
                     <span id="immersive-time-duration">0:00</span>
@@ -536,14 +536,15 @@
 
     <!-- Toast Notifications -->
     <div id="toast-container" class="toast-container"></div>
-    <div id="youtube-player" style="position:absolute;width:1px;height:1px;left:-9999px;" aria-hidden="true"></div>
+    <div id="youtube-player" class="youtube-audio-deck" aria-hidden="true"></div>
+    <div id="youtube-player-standby" class="youtube-audio-deck" aria-hidden="true"></div>
 
     <script src="https://www.youtube.com/iframe_api"></script>
     <script src="assets/js/config.js"></script>
     <script src="assets/js/pwa.js"></script>
     <script src="assets/js/api.js"></script>
     <script src="assets/js/audio.js"></script>
-    <script src="assets/js/ui.js?v=9"></script>
-    <script src="assets/js/app.js?v=9"></script>
+    <script src="assets/js/ui.js?v=10"></script>
+    <script src="assets/js/app.js?v=10"></script>
 </body>
 </html>

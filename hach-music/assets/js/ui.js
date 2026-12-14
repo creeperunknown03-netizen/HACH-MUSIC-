@@ -60,6 +60,9 @@ const UI = {
       immersiveBtnShuffle: document.getElementById('immersive-btn-shuffle'),
       immersiveBtnRepeat: document.getElementById('immersive-btn-repeat'),
       immersiveBtnFavourite: document.getElementById('immersive-btn-favourite'),
+      immersiveBtnShuffle: document.getElementById('immersive-btn-shuffle'),
+      immersiveBtnRepeat: document.getElementById('immersive-btn-repeat'),
+      immersiveBtnFavourite: document.getElementById('immersive-btn-favourite'),
       immersiveSeek: document.getElementById('immersive-seek'),
       immersiveTimeCurrent: document.getElementById('immersive-time-current'),
       immersiveTimeDuration: document.getElementById('immersive-time-duration'),
@@ -125,8 +128,21 @@ const UI = {
     this.els.immersiveBtnPlayPause.addEventListener('click', () => App.togglePlayPause());
     this.els.immersiveBtnPrev.addEventListener('click', () => App.previousTrack());
     this.els.immersiveBtnNext.addEventListener('click', () => App.nextTrack());
+    this.els.immersiveBtnShuffle.addEventListener('click', () => App.toggleShuffle());
+    this.els.immersiveBtnRepeat.addEventListener('click', () => App.toggleRepeat());
+    this.els.immersiveBtnFavourite.addEventListener('click', () => App.toggleFavorite());
     this.els.btnShowLyrics.addEventListener('click', () => this.toggleLyrics());
     this.els.btnToggleLyrics.addEventListener('click', () => this.toggleLyrics());
+    this.els.immersivePlayer.addEventListener('touchstart', event => {
+      if (event.target.closest('button, input, .lyrics-container')) return;
+      this.immersiveTouchStartY = event.changedTouches[0]?.clientY;
+    }, { passive: true });
+    this.els.immersivePlayer.addEventListener('touchend', event => {
+      if (!Number.isFinite(this.immersiveTouchStartY)) return;
+      const distance = event.changedTouches[0]?.clientY - this.immersiveTouchStartY;
+      this.immersiveTouchStartY = null;
+      if (distance > 100) App.closeImmersivePlayer();
+    }, { passive: true });
 
     // Expanded bar controls
     this.els.btnPlayPauseBar.addEventListener('click', () => App.togglePlayPause());
@@ -142,7 +158,9 @@ const UI = {
     this.els.btnVolumeBar.addEventListener('click', () => App.toggleMute());
 
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') this.closeQueue();
+      if (event.key !== 'Escape') return;
+      this.closeQueue();
+      if (this.els.immersivePlayer.classList.contains('active')) App.closeImmersivePlayer();
     });
 
     // Volume slider
@@ -150,17 +168,18 @@ const UI = {
       App.setVolume(parseFloat(e.target.value));
     });
 
-    // Seek bars
-    this.els.expandedSeek.addEventListener('change', (e) => {
-      const val = parseInt(e.target.value);
-      const time = (val / 100) * (audioPlayer.duration || 0);
-      App.seek(time);
-    });
-
-    this.els.immersiveSeek.addEventListener('change', (e) => {
-      const val = parseInt(e.target.value);
-      const time = (val / 100) * (audioPlayer.duration || 0);
-      App.seek(time);
+    // Commit seeks only when the user releases the timeline, not on every drag frame.
+    [this.els.expandedSeek, this.els.immersiveSeek].forEach(input => {
+      input.addEventListener('pointerdown', () => { input.dataset.dragging = 'true'; });
+      input.addEventListener('input', () => this.updateSeekPreview(input));
+      input.addEventListener('change', () => {
+        input.dataset.dragging = 'false';
+        App.seek(Number(input.value));
+      });
+      input.addEventListener('pointercancel', () => {
+        input.dataset.dragging = 'false';
+        this.updateTimeUI(audioPlayer.getCurrentTime(), audioPlayer.duration);
+      });
     });
 
     // Search
@@ -258,7 +277,7 @@ const UI = {
     }
 
     // Update favourite state
-    const isFav = audioPlayer.isFavourite(track.id);
+    const isFav = App.isFavorite(track.id);
     this.updateFavouriteUI(isFav);
   },
 
@@ -291,25 +310,42 @@ const UI = {
 
   updateTimeUI(currentTime, duration) {
     const formatTime = (sec) => {
-      if (!sec || isNaN(sec)) return '0:00';
+      if (!sec || isNaN(sec)) return '00:00';
       const m = Math.floor(sec / 60);
       const s = Math.floor(sec % 60).toString().padStart(2, '0');
-      return `${m}:${s}`;
+      return `${m.toString().padStart(2, '0')}:${s}`;
     };
 
-    this.els.expandedTimeCurrent.textContent = formatTime(currentTime);
-    this.els.expandedTimeDuration.textContent = formatTime(duration);
-    this.els.immersiveTimeCurrent.textContent = formatTime(currentTime);
-    this.els.immersiveTimeDuration.textContent = formatTime(duration);
+    const safeDuration = Number.isFinite(duration) ? Math.max(0, duration) : 0;
+    const safeCurrent = Number.isFinite(currentTime) ? Math.max(0, currentTime) : 0;
+    [this.els.expandedSeek, this.els.immersiveSeek].forEach(input => {
+      input.max = String(safeDuration);
+      if (input.dataset.dragging !== 'true') {
+        input.value = String(Math.min(safeCurrent, safeDuration || safeCurrent));
+      }
+    });
+    if (this.els.expandedSeek.dataset.dragging !== 'true') {
+      this.els.expandedTimeCurrent.textContent = formatTime(safeCurrent);
+    }
+    this.els.expandedTimeDuration.textContent = formatTime(safeDuration);
+    if (this.els.immersiveSeek.dataset.dragging !== 'true') {
+      this.els.immersiveTimeCurrent.textContent = formatTime(safeCurrent);
+    }
+    this.els.immersiveTimeDuration.textContent = formatTime(safeDuration);
+  },
 
-    const pct = duration ? (currentTime / duration) * 100 : 0;
-    if (document.activeElement !== this.els.expandedSeek) this.els.expandedSeek.value = pct;
-    if (document.activeElement !== this.els.immersiveSeek) this.els.immersiveSeek.value = pct;
+  updateSeekPreview(input) {
+    const currentTime = Math.max(0, Number(input.value) || 0);
+    const formatTime = sec => `${Math.floor(sec / 60).toString().padStart(2, '0')}:${Math.floor(sec % 60).toString().padStart(2, '0')}`;
+    const target = input === this.els.expandedSeek ? this.els.expandedTimeCurrent : this.els.immersiveTimeCurrent;
+    target.textContent = formatTime(currentTime);
   },
 
   // Immersive player
   openImmersive() {
+    clearTimeout(this.immersiveCloseTimer);
     this.els.immersivePlayer.style.display = 'flex';
+    document.body.classList.add('immersive-open');
     requestAnimationFrame(() => {
       this.els.immersivePlayer.classList.add('active');
     });
@@ -321,8 +357,11 @@ const UI = {
     this.els.immersiveLyrics.classList.remove('visible');
     this.els.btnShowLyrics.setAttribute('aria-expanded', 'false');
     this.els.btnShowLyrics.textContent = 'Lyrics';
-    setTimeout(() => {
-      this.els.immersivePlayer.style.display = 'none';
+    document.body.classList.remove('immersive-open');
+    this.immersiveCloseTimer = setTimeout(() => {
+      if (!this.els.immersivePlayer.classList.contains('active')) {
+        this.els.immersivePlayer.style.display = 'none';
+      }
     }, 400);
     document.body.style.overflow = '';
   },
@@ -331,6 +370,10 @@ const UI = {
     const visible = this.els.immersiveLyrics.classList.toggle('visible');
     this.els.btnShowLyrics.setAttribute('aria-expanded', String(visible));
     this.els.btnShowLyrics.textContent = visible ? 'Hide Lyrics' : 'Lyrics';
+    if (visible) {
+      this.els.lyricsLines.querySelector('.lyric-line.active')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   },
 
   renderLyrics(lines) {
@@ -338,6 +381,8 @@ const UI = {
     if (!lines || lines.length === 0) {
       this.els.lyricsPlaceholder.style.display = 'flex';
       this.els.lyricsLines.style.display = 'none';
+      this.hasSyncedLyrics = false;
+      this.lastActiveLyricIndex = -1;
       return;
     }
     this.els.lyricsPlaceholder.style.display = 'none';
@@ -346,27 +391,45 @@ const UI = {
       const el = document.createElement('div');
       el.className = 'lyric-line';
       el.textContent = line.text;
-      el.dataset.start = line.start;
+      if (Number.isFinite(line.start)) el.dataset.start = String(line.start);
       el.dataset.index = idx;
+      if (Number.isFinite(line.start)) {
+        el.addEventListener('click', () => App.seek(line.start));
+      }
       this.els.lyricsLines.appendChild(el);
     });
+    this.hasSyncedLyrics = lines.some(line => Number.isFinite(line.start));
+    this.lastActiveLyricIndex = -1;
   },
 
   updateLyricLine(currentTime) {
-    const lines = this.els.lyricsLines.querySelectorAll('.lyric-line');
-    if (lines.length === 0) return;
+    if (!this.hasSyncedLyrics) return;
+    const lines = this.els.lyricsLines.children;
+    let low = 0;
+    let high = lines.length - 1;
     let activeIdx = -1;
-    lines.forEach((el, idx) => {
-      const start = parseFloat(el.dataset.start);
-      const next = lines[idx + 1] ? parseFloat(lines[idx + 1].dataset.start) : Infinity;
-      if (currentTime >= start && currentTime < next) {
-        el.classList.add('active');
-        activeIdx = idx;
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      if (Number(lines[middle].dataset.start) <= currentTime) {
+        activeIdx = middle;
+        low = middle + 1;
       } else {
-        el.classList.remove('active');
+        high = middle - 1;
       }
-    });
+    }
+    if (this.lastActiveLyricIndex === activeIdx) return;
+    if (this.lastActiveLyricIndex >= 0) {
+      lines[this.lastActiveLyricIndex]?.classList.remove('active');
+    }
+    if (activeIdx < 0) {
+      this.lastActiveLyricIndex = -1;
+      return;
+    }
+    lines[activeIdx].classList.add('active');
+    this.lastActiveLyricIndex = activeIdx;
+    if (this.els.immersiveLyrics.classList.contains('visible')) {
+      lines[activeIdx].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   },
 
   // Queue

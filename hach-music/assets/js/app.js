@@ -359,7 +359,7 @@ const App = {
     this.writeStored('recently_played', JSON.stringify(recent));
   },
 
-  toggleFavorite(track) {
+  toggleFavoriteTrack(track) {
     const favs = JSON.parse(this.readStored('favorites'));
     const idx = favs.findIndex(s => s.id === track.id);
     let isFav;
@@ -395,7 +395,7 @@ const App = {
         <div class="setting-row">
           <div>
             <div class="setting-label">Crossfade</div>
-            <div class="setting-description">Blend the end of one track into the next.</div>
+            <div class="setting-description">Overlap the outgoing and incoming tracks with independent volume fades.</div>
           </div>
           <input id="crossfade-enabled" type="checkbox" aria-label="Enable crossfade">
         </div>
@@ -411,7 +411,7 @@ const App = {
         <h3>Equalizer</h3>
         <div class="eq-presets" role="group" aria-label="Equalizer presets">
           ${Object.keys(audioPlayer.eqPresets).map(name => `
-            <button class="eq-btn" type="button" data-eq-preset="${name}">${name}</button>
+            <button class="eq-btn" type="button" data-eq-preset="${name}" disabled>${name}</button>
           `).join('')}
         </div>
         <div class="eq-bands">
@@ -421,12 +421,12 @@ const App = {
                 <label for="eq-${band.key}">${band.label}<span class="setting-description"> · ${band.detail}</span></label>
                 <span class="audio-setting-value" id="eq-${band.key}-value"></span>
               </div>
-              <input class="audio-setting-range" id="eq-${band.key}" type="range" min="-12" max="12" step="0.5" data-eq-band="${band.key}">
+              <input class="audio-setting-range" id="eq-${band.key}" type="range" min="-12" max="12" step="0.5" data-eq-band="${band.key}" disabled>
             </div>
           `).join('')}
         </div>
-        <button class="btn-secondary eq-reset" id="eq-reset" type="button">Reset equalizer</button>
-        <p class="settings-note">YouTube playback does not support crossfade or audio equalization, so these controls do not change the sound.</p>
+        <button class="btn-secondary eq-reset" id="eq-reset" type="button" disabled>Reset equalizer</button>
+        <p class="settings-note">Bass boost and EQ are unavailable for YouTube playback: its protected iframe audio cannot be routed through browser audio filters. Processing controls stay disabled rather than changing the interface without changing the sound.</p>
       </section>
     `;
 
@@ -700,17 +700,29 @@ const App = {
     if (placeholder) placeholder.textContent = 'Loading lyrics...';
     try {
       const lyrics = await api.getLyrics(track.id);
+      if (audioPlayer.currentTrack?.id !== track.id) return;
       if (lyrics) {
-        const lines = lyrics.split(/\r?\n/).filter(Boolean).map((text, index) => ({
-          text,
-          start: index,
-        }));
+        const rawLines = lyrics.split(/\r?\n/).filter(Boolean);
+        const timestampPattern = /^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/;
+        const syncedLines = rawLines.flatMap(text => {
+          const match = text.match(timestampPattern);
+          if (!match) return [];
+          const fraction = match[3] ? Number(`0.${match[3]}`) : 0;
+          return [{
+            text: match[4],
+            start: Number(match[1]) * 60 + Number(match[2]) + fraction,
+          }];
+        }).filter(line => line.text);
+        const lines = syncedLines.length
+          ? syncedLines.sort((a, b) => a.start - b.start)
+          : rawLines.map(text => ({ text, start: null }));
         UI.renderLyrics(lines);
       } else {
         if (placeholder) placeholder.textContent = 'No lyrics available for this track';
         UI.renderLyrics([]);
       }
     } catch (_) {
+      if (audioPlayer.currentTrack?.id !== track.id) return;
       if (placeholder) placeholder.textContent = 'No lyrics available for this track';
       UI.renderLyrics([]);
     }
@@ -740,7 +752,9 @@ const App = {
 
     // Start loading synchronously in the click handler so the browser keeps
     // the user's playback permission while the media request is in flight.
-    return audioPlayer.loadTrack(trackWithAudio).then(() => {
+    const loading = audioPlayer.loadTrack(trackWithAudio);
+    this.openImmersivePlayer();
+    return loading.then(() => {
       if (audioPlayer.isPlaying && audioPlayer.currentTrack?.id === trackWithAudio.id) {
         UI.toast(`Now playing: ${trackWithAudio.name}`);
       }
@@ -767,7 +781,7 @@ const App = {
 
   async toggleFavorite() {
     if (!audioPlayer.currentTrack) return;
-    const isFav = this.toggleFavorite(audioPlayer.currentTrack);
+    const isFav = this.toggleFavoriteTrack(audioPlayer.currentTrack);
     UI.updateFavouriteUI(isFav);
     UI.toast(isFav ? 'Added to favourites' : 'Removed from favourites');
   },
@@ -1118,6 +1132,7 @@ const App = {
 
   // ===== Immersive player =====
   openImmersivePlayer() {
+    if (!audioPlayer.currentTrack) return;
     UI.openImmersive();
   },
   closeImmersivePlayer() {
