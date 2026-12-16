@@ -58,6 +58,17 @@ def search():
         }), 502
 
 
+@app.get("/api/download/<video_id>")
+def download(video_id):
+    """Redirect to the YouTube video so the user can download/save the track."""
+    if not video_id:
+        return jsonify({"error": "A video id is required."}), 400
+    return jsonify({
+        "url": f"https://www.youtube.com/watch?v={video_id}",
+        "video_id": video_id,
+    })
+
+
 @app.get("/api/lyrics")
 def lyrics():
     video_id = (request.args.get("id") or "").strip()
