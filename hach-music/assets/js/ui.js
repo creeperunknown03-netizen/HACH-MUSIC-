@@ -53,6 +53,10 @@ const UI = {
       expandedTimeCurrent: document.getElementById('expanded-time-current'),
       expandedTimeDuration: document.getElementById('expanded-time-duration'),
 
+      // Download
+      btnDownloadBar: document.getElementById('btn-download-bar'),
+      btnDownloadImmersive: document.getElementById('btn-download-immersive'),
+
       // Immersive controls
       immersiveBtnPlayPause: document.getElementById('immersive-btn-play-pause'),
       immersiveBtnPrev: document.getElementById('immersive-btn-prev'),
@@ -156,6 +160,14 @@ const UI = {
     this.els.queueBackdrop.addEventListener('click', () => this.closeQueue());
     this.els.btnClearQueue.addEventListener('click', () => App.clearQueue());
     this.els.btnVolumeBar.addEventListener('click', () => App.toggleMute());
+
+    // Download buttons
+    if (this.els.btnDownloadBar) {
+      this.els.btnDownloadBar.addEventListener('click', () => App.downloadCurrentTrack());
+    }
+    if (this.els.btnDownloadImmersive) {
+      this.els.btnDownloadImmersive.addEventListener('click', () => App.downloadCurrentTrack());
+    }
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
@@ -270,10 +282,10 @@ const UI = {
 
     // Ambient glow based on artwork
     if (artwork) {
-      this.els.immersiveGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.35) 0%, transparent 60%)`;
+      this.els.immersiveGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(13, 110, 253, 0.25) 0%, transparent 60%)`;
       document.documentElement.style.setProperty('--immersive-glow-color', artwork);
     } else {
-      this.els.immersiveGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.3) 0%, transparent 60%)`;
+      this.els.immersiveGlow.style.background = `radial-gradient(circle at 50% 50%, rgba(13, 110, 253, 0.15) 0%, transparent 60%)`;
     }
 
     // Update favourite state
@@ -557,10 +569,11 @@ const UI = {
         <svg viewBox="0 0 24 24" fill="white" width="16" height="16"><polygon points="5 3 19 12 5 21 5 3"/></svg>
       </button>
       ${isSong ? '<button class="card-queue" type="button" title="Add to queue" aria-label="Add to queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : ''}
+      ${isSong ? '<button class="card-download" type="button" title="Download" aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>' : ''}
     `;
     this.setTrackArtwork(card.querySelector('.card-artwork'), cardItem);
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.card-play, .card-queue')) return;
+      if (e.target.closest('.card-play, .card-queue, .card-download')) return;
       if (isSong) App.playTrack(cardItem, queueTracks);
       else App.openItemDetail(cardItem);
     });
@@ -573,6 +586,13 @@ const UI = {
       queueButton.addEventListener('click', (e) => {
         e.stopPropagation();
         App.addTrackToQueue(cardItem);
+      });
+    }
+    const downloadButton = card.querySelector('.card-download');
+    if (downloadButton) {
+      downloadButton.addEventListener('click', (e) => {
+        e.stopPropagation();
+        App.downloadTrack(cardItem);
       });
     }
     return card;

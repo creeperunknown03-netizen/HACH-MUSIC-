@@ -39,6 +39,10 @@ const api = {
     return data?.lyrics || null;
   },
 
+  async download(videoId) {
+    return this.request(`/api/download/${encodeURIComponent(videoId)}`);
+  },
+
   trendingSongs(limit = 20) {
     return this.searchSongs('Arijit Singh', 0, limit);
   },

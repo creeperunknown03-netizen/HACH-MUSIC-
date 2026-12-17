@@ -143,6 +143,14 @@ const App = {
       if (Date.now() - this.lastPlaybackSaveAt >= 5000) {
         this.savePlaybackState(currentTime);
       }
+      // Auto-scroll active lyric line with HDR highlight on supported devices
+      const hdrSupported = window.matchMedia('(dynamic-range: high)').matches;
+      if (hdrSupported) {
+        const activeLine = document.querySelector('.lyric-line.active');
+        if (activeLine) {
+          activeLine.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        }
+      }
     };
 
     audioPlayer.onTrackChange = (track) => {
@@ -282,14 +290,14 @@ const App = {
   loadExplore() {
     const grid = document.getElementById('explore-grid');
     const categories = [
-      { name: 'Today\'s Hits', desc: 'The biggest songs right now', color: '#6366f1' },
-      { name: 'Chill Vibes', desc: 'Relaxed and mellow', color: '#a855f7' },
-      { name: 'Workout', desc: 'High energy training', color: '#ec4899' },
-      { name: 'Focus', desc: 'Deep concentration', color: '#22c55e' },
-      { name: 'Party', desc: 'Celebration anthems', color: '#f59e0b' },
-      { name: 'Late Night', desc: 'Smooth evening tracks', color: '#8b5cf6' },
-      { name: 'Discover', desc: 'New music recommendations', color: '#06b6d4' },
-      { name: 'Classical', desc: 'Timeless masterpieces', color: '#f472b6' },
+      { name: 'Today\'s Hits', desc: 'The biggest songs right now', color: '#0d6efd' },
+      { name: 'Chill Vibes', desc: 'Relaxed and mellow', color: '#0d6efd' },
+      { name: 'Workout', desc: 'High energy training', color: '#0d6efd' },
+      { name: 'Focus', desc: 'Deep concentration', color: '#0d6efd' },
+      { name: 'Party', desc: 'Celebration anthems', color: '#0d6efd' },
+      { name: 'Late Night', desc: 'Smooth evening tracks', color: '#0d6efd' },
+      { name: 'Discover', desc: 'New music recommendations', color: '#0d6efd' },
+      { name: 'Classical', desc: 'Timeless masterpieces', color: '#0d6efd' },
     ];
     grid.innerHTML = categories.map(cat => `
       <div class="explore-card" style="border-top: 3px solid ${cat.color};">
@@ -423,9 +431,16 @@ const App = {
       </section>
       <section class="settings-group">
         <h3>Equalizer</h3>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Enable EQ</div>
+            <div class="setting-description">Apply bass, mid, and treble adjustments to the audio output.</div>
+          </div>
+          <input id="eq-enabled" type="checkbox" aria-label="Enable equalizer">
+        </div>
         <div class="eq-presets" role="group" aria-label="Equalizer presets">
           ${Object.keys(audioPlayer.eqPresets).map(name => `
-            <button class="eq-btn" type="button" data-eq-preset="${name}" disabled>${name}</button>
+            <button class="eq-btn" type="button" data-eq-preset="${name}">${name}</button>
           `).join('')}
         </div>
         <div class="eq-bands">
@@ -435,12 +450,12 @@ const App = {
                 <label for="eq-${band.key}">${band.label}<span class="setting-description"> · ${band.detail}</span></label>
                 <span class="audio-setting-value" id="eq-${band.key}-value"></span>
               </div>
-              <input class="audio-setting-range" id="eq-${band.key}" type="range" min="-12" max="12" step="0.5" data-eq-band="${band.key}" disabled>
+              <input class="audio-setting-range" id="eq-${band.key}" type="range" min="-12" max="12" step="0.5" data-eq-band="${band.key}">
             </div>
           `).join('')}
         </div>
-        <button class="btn-secondary eq-reset" id="eq-reset" type="button" disabled>Reset equalizer</button>
-        <p class="settings-note">Bass boost and EQ are unavailable for YouTube playback: its protected iframe audio cannot be routed through browser audio filters. Processing controls stay disabled rather than changing the interface without changing the sound.</p>
+        <button class="btn-secondary eq-reset" id="eq-reset" type="button">Reset equalizer</button>
+        <p class="settings-note">Equalizer uses the Web Audio API. Works best when the browser can access the audio stream directly. Some YouTube tracks may not support EQ due to playback restrictions.</p>
       </section>
     `;
 
@@ -458,6 +473,17 @@ const App = {
     crossfadeEnabled.addEventListener('change', updateCrossfade);
     crossfadeDuration.addEventListener('input', updateCrossfade);
     updateCrossfade();
+
+    const eqEnabled = panel.querySelector('#eq-enabled');
+    const updateEQ = () => {
+      audioPlayer.enableEQ(eqEnabled.checked);
+      panel.querySelectorAll('[data-eq-band], [data-eq-preset], #eq-reset').forEach(el => {
+        el.disabled = !eqEnabled.checked;
+      });
+    };
+    eqEnabled.checked = audioPlayer.eqActive;
+    eqEnabled.addEventListener('change', updateEQ);
+    updateEQ();
 
     const syncEqualizer = () => {
       panel.querySelectorAll('[data-eq-band]').forEach(input => {
@@ -711,6 +737,18 @@ const App = {
 
   async loadLyrics(track) {
     const placeholder = document.getElementById('lyrics-placeholder-text');
+    const lyricsLines = document.getElementById('lyrics-lines');
+    const immersiveLyrics = document.getElementById('immersive-lyrics');
+
+    // HDR support detection for lyrics highlighting
+    const hdrSupported = window.matchMedia('(dynamic-range: high)').matches;
+    if (lyricsLines) {
+      lyricsLines.classList.toggle('lyrics-hdr', hdrSupported);
+    }
+    if (immersiveLyrics) {
+      immersiveLyrics.classList.toggle('lyrics-hdr', hdrSupported);
+    }
+
     if (placeholder) placeholder.textContent = 'Loading lyrics...';
     try {
       const lyrics = await api.getLyrics(track.id);
@@ -798,6 +836,27 @@ const App = {
     const isFav = this.toggleFavoriteTrack(audioPlayer.currentTrack);
     UI.updateFavouriteUI(isFav);
     UI.toast(isFav ? 'Added to favourites' : 'Removed from favourites');
+  },
+
+  async downloadTrack(track) {
+    if (!track?.id) return;
+    try {
+      const data = await api.download(track.id);
+      if (data?.url) {
+        window.open(data.url, '_blank');
+        UI.toast('Opening download page...');
+      } else {
+        UI.toast('Download not available for this track', 'error');
+      }
+    } catch (err) {
+      console.error('Download error:', err);
+      UI.toast('Download failed', 'error');
+    }
+  },
+
+  async downloadCurrentTrack() {
+    if (!audioPlayer.currentTrack) return;
+    this.downloadTrack(audioPlayer.currentTrack);
   },
 
   async toggleShuffle() {

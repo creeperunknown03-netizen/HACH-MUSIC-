@@ -39,7 +39,12 @@ class YouTubeAudioPlayer {
     };
     this.eqValues = { ...this.eqPresets.Flat };
     this.currentPreset = 'Flat';
-    this.supportsEQ = false;
+    this.supportsEQ = true;
+    this.eqAudio = null;
+    this.eqContext = null;
+    this.eqFilters = {};
+    this.eqGainNode = null;
+    this.eqActive = false;
   }
 
   init() {
@@ -321,6 +326,9 @@ class YouTubeAudioPlayer {
     if (this.onTrackChange) this.onTrackChange(track);
     this.init();
     this.flushPendingLoad();
+    if (this.supportsEQ && this.eqActive) {
+      this.startEQAudio(track);
+    }
   }
 
   cancelCrossfade() {
@@ -382,6 +390,7 @@ class YouTubeAudioPlayer {
     this.playerReady = false;
     this.ready = false;
     this.activePlayerIndex = 0;
+    this.stopEQAudio();
   }
 
   reinitializePaused() {
@@ -404,6 +413,9 @@ class YouTubeAudioPlayer {
     if (autoplay) this.player.loadVideoById(video);
     else this.player.cueVideoById(video);
     this.player.setVolume(this.volume);
+    if (autoplay && this.supportsEQ && this.eqActive) {
+      this.startEQAudio(track);
+    }
   }
 
   play() {
@@ -414,12 +426,18 @@ class YouTubeAudioPlayer {
     }
     if (!this.playerReady || !this.player?.playVideo) return;
     this.player.playVideo();
+    if (this.eqActive && this.eqAudio) {
+      this.eqAudio.play().catch(() => {});
+    }
   }
 
   pause() {
     if (this.activeFade || this.fadePending) this.cancelCrossfade();
     if (!this.playerReady || !this.player?.pauseVideo) return;
     this.player.pauseVideo();
+    if (this.eqAudio) {
+      this.eqAudio.pause();
+    }
   }
 
   async next() {
@@ -463,6 +481,95 @@ class YouTubeAudioPlayer {
     if (!this.isCrossfadeEnabled) this.cancelCrossfade();
   }
 
+  // ===== Equalizer (Web Audio API) =====
+
+  initEQ() {
+    if (this.eqContext) return;
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) {
+        console.warn('Web Audio API not supported');
+        return;
+      }
+      this.eqContext = new AudioContext();
+      this.eqGainNode = this.eqContext.createGain();
+      this.eqGainNode.connect(this.eqContext.destination);
+
+      const bands = ['bass', 'lowMid', 'mid', 'highMid', 'treble'];
+      const frequencies = { bass: 320, lowMid: 1000, mid: 2500, highMid: 6000, treble: 3200 };
+      const types = { bass: 'lowshelf', lowMid: 'peaking', mid: 'peaking', highMid: 'peaking', treble: 'highshelf' };
+
+      let prev = this.eqContext.createGain();
+      bands.forEach(band => {
+        const filter = this.eqContext.createBiquadFilter();
+        filter.type = types[band];
+        filter.frequency.value = frequencies[band];
+        filter.Q.value = 1;
+        filter.gain.value = this.eqValues[band] || 0;
+        this.eqFilters[band] = filter;
+        prev.connect(filter);
+        prev = filter;
+      });
+      prev.connect(this.eqGainNode);
+    } catch (error) {
+      console.warn('Could not initialize EQ:', error);
+    }
+  }
+
+  applyEQ() {
+    if (!this.eqContext || !this.eqFilters) return;
+    const bands = ['bass', 'lowMid', 'mid', 'highMid', 'treble'];
+    bands.forEach(band => {
+      if (this.eqFilters[band]) {
+        this.eqFilters[band].gain.value = this.eqValues[band] || 0;
+      }
+    });
+  }
+
+  async startEQAudio(track) {
+    if (!this.supportsEQ || !track?.id) return;
+    this.stopEQAudio();
+    try {
+      this.initEQ();
+      this.eqAudio = new Audio();
+      this.eqAudio.crossOrigin = 'anonymous';
+      this.eqAudio.src = `https://www.youtube.com/watch?v=${encodeURIComponent(track.id)}`;
+      this.eqAudio.volume = this.volume / 100;
+
+      const source = this.eqContext.createMediaElementSource(this.eqAudio);
+      source.connect(this.eqGainNode);
+      this.applyEQ();
+
+      await this.eqAudio.play();
+      this.eqActive = true;
+    } catch (error) {
+      console.warn('EQ audio playback failed:', error);
+      this.stopEQAudio();
+    }
+  }
+
+  stopEQAudio() {
+    this.eqActive = false;
+    if (this.eqAudio) {
+      try { this.eqAudio.pause(); } catch (e) {}
+      this.eqAudio.src = '';
+      this.eqAudio = null;
+    }
+    if (this.eqContext && this.eqContext.state !== 'closed') {
+      try { this.eqContext.close(); } catch (e) {}
+      this.eqContext = null;
+    }
+    this.eqFilters = {};
+    this.eqGainNode = null;
+  }
+
+  setVolume(value) {
+    this.volume = Math.max(0, Math.min(100, Number(value) * 100));
+    if (this.player?.setVolume) this.player.setVolume(this.volume);
+    if (this.activeFade) this.standbyPlayer?.setVolume(this.volume);
+    if (this.eqAudio) this.eqAudio.volume = this.volume / 100;
+  }
+
   applyEQPreset(name) {
     if (!this.supportsEQ) return false;
     const preset = this.eqPresets[name];
@@ -481,7 +588,19 @@ class YouTubeAudioPlayer {
     if (!Object.hasOwn(this.eqValues, band)) return;
     this.eqValues[band] = Math.max(-12, Math.min(12, Number(value) || 0));
     this.currentPreset = 'Custom';
+    this.applyEQ();
     return false;
+  }
+
+  enableEQ(enabled) {
+    if (enabled && !this.eqActive) {
+      this.eqActive = true;
+      if (this.currentTrack) {
+        this.startEQAudio(this.currentTrack);
+      }
+    } else if (!enabled) {
+      this.stopEQAudio();
+    }
   }
 
   isFavourite() { return false; }
