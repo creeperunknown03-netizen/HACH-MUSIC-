@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HACH MUSIC — Music Beyond Boundaries</title>
     <meta name="description" content="Premium music streaming by HACH AI">
-    <meta name="theme-color" content="#050817">
+    <meta name="theme-color" content="#000000">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="HACH MUSIC">
@@ -15,7 +15,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=SF+Pro+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/style.css?v=9">
+    <link rel="stylesheet" href="assets/css/style.css?v=11">
 </head>
 <body>
     <div class="install-guidance" id="install-guidance" role="status" hidden>
@@ -33,14 +33,7 @@
             <div class="sidebar-header">
                 <div class="logo" id="nav-logo">
                     <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <rect width="32" height="32" rx="8" fill="url(#logoGradient)"/>
-                        <defs>
-                            <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#6366f1"/>
-                                <stop offset="50%" stop-color="#a855f7"/>
-                                <stop offset="100%" stop-color="#ec4899"/>
-                            </linearGradient>
-                        </defs>
+                        <rect width="32" height="32" rx="8" fill="#0d6efd"/>
                         <path d="M8 8l8 8M8 16l8-8" stroke="white" stroke-width="2" stroke-linecap="round"/>
                     </svg>
                     <span class="logo-text">HACH MUSIC</span>
@@ -425,6 +418,9 @@
                     <button class="btn-icon" id="btn-queue-bar" title="Queue">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
                     </button>
+                    <button class="btn-icon" id="btn-download-bar" title="Download">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
                 </div>
                 <div class="expanded-volume">
                     <button class="btn-icon" id="btn-volume-bar" title="Volume">
@@ -480,6 +476,9 @@
                 </button>
                 <button class="btn-icon" id="immersive-btn-favourite" title="Favourite">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                </button>
+                <button class="btn-icon" id="btn-download-immersive" title="Download">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 </button>
             </div>
 
@@ -544,7 +543,7 @@
     <script src="assets/js/pwa.js"></script>
     <script src="assets/js/api.js"></script>
     <script src="assets/js/audio.js"></script>
-    <script src="assets/js/ui.js?v=10"></script>
-    <script src="assets/js/app.js?v=10"></script>
+    <script src="assets/js/ui.js?v=11"></script>
+    <script src="assets/js/app.js?v=11"></script>
 </body>
 </html>
