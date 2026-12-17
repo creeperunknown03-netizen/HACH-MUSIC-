@@ -1,42 +1,39 @@
 /* ==========================================================================
    HACH MUSIC — Design System
-   Space Blue × Liquid Glass
+   Black × Dark Blue Liquid Glass
    ========================================================================== */
 
 :root {
-  /* Brand Colors */
-  --hach-primary: #6366f1;
-  --hach-primary-glow: rgba(99, 102, 241, 0.4);
-  --hach-accent: #a855f7;
-  --hach-accent-glow: rgba(168, 85, 247, 0.4);
-  --hach-violet: #8b5cf6;
-  --hach-purple: #7c3aed;
-  --hach-lavender: #c4b5fd;
+  /* Brand Colors — Dark Blue only, no gradients */
+  --hach-primary: #0d6efd;
+  --hach-primary-glow: rgba(13, 110, 253, 0.35);
+  --hach-accent: #0d6efd;
+  --hach-accent-glow: rgba(13, 110, 253, 0.25);
 
-  /* Backgrounds */
-  --bg-deep: #050817;
-  --bg-cosmic: #0B1530;
-  --bg-panel: rgba(11, 21, 48, 0.6);
-  --bg-panel-hover: rgba(11, 21, 48, 0.8);
+  /* Backgrounds — Pure black */
+  --bg-deep: #000000;
+  --bg-cosmic: #000000;
+  --bg-panel: rgba(0, 0, 0, 0.6);
+  --bg-panel-hover: rgba(0, 0, 0, 0.8);
 
-  /* Glass */
-  --glass-bg: rgba(255, 255, 255, 0.03);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-border-hover: rgba(255, 255, 255, 0.15);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  --glass-shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.5);
+  /* Glass — Fully liquid glass */
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-border-hover: rgba(255, 255, 255, 0.18);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  --glass-shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.7);
 
   /* Text */
   --text-primary: #ffffff;
-  --text-secondary: rgba(255, 255, 255, 0.7);
-  --text-muted: rgba(255, 255, 255, 0.4);
-  --text-gradient: linear-gradient(135deg, #a855f7 0%, #c4b5fd 50%, #6366f1 100%);
+  --text-secondary: rgba(255, 255, 255, 0.75);
+  --text-muted: rgba(255, 255, 255, 0.45);
+  --text-gradient: none;
 
-  /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-  --gradient-violet: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-  --gradient-cosmic: linear-gradient(180deg, #050817 0%, #0B1530 100%);
-  --gradient-glass: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+  /* Gradients — Removed all color gradients */
+  --gradient-primary: none;
+  --gradient-violet: none;
+  --gradient-cosmic: none;
+  --gradient-glass: none;
 
   /* Sizing */
   --sidebar-width: 280px;
@@ -99,7 +96,7 @@ body {
   flex-direction: column;
   gap: 8px;
   border-bottom: 1px solid var(--glass-border);
-  background: linear-gradient(180deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0) 100%);
+  background: rgba(255,255,255,0.02);
 }
 
 .logo {
@@ -117,16 +114,14 @@ body {
 .logo svg {
   width: 32px;
   height: 32px;
-  filter: drop-shadow(0 4px 8px rgba(99, 102, 241, 0.3));
+  filter: drop-shadow(0 4px 8px rgba(13, 110, 253, 0.3));
 }
 
 .logo-text {
   font-family: 'SF Pro Display', 'Inter', sans-serif;
   font-weight: 700;
   font-size: 1.25rem;
-  background: var(--text-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-primary);
   background-clip: text;
 }
 
@@ -174,7 +169,7 @@ body {
   color: var(--text-primary);
   border: 1px solid var(--glass-border-hover);
   box-shadow: var(--glass-shadow);
-  background-image: var(--gradient-glass);
+  background-color: rgba(13, 110, 253, 0.1);
 }
 
 .nav-item svg {
@@ -220,7 +215,7 @@ body {
   flex: 1;
   height: 100vh;
   overflow-y: auto;
-  background: var(--gradient-cosmic);
+  background: #000000;
   padding-bottom: calc(var(--bottom-player-height) + 24px);
 }
 
@@ -346,14 +341,14 @@ body {
 .card-glow {
   position: absolute;
   inset: 0;
-  background: var(--gradient-primary);
+  background: rgba(13, 110, 253, 0.08);
   opacity: 0;
   transition: var(--transition);
   z-index: 1;
 }
 
 .card:hover .card-glow {
-  opacity: 0.15;
+  opacity: 0.12;
 }
 
 .card-info {
@@ -362,7 +357,7 @@ body {
   left: 0;
   right: 0;
   padding: 16px;
-  background: linear-gradient(to top, rgba(5,8,23,0.9), transparent);
+  background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
   z-index: 3;
 }
 
@@ -398,6 +393,7 @@ body {
   opacity: 0;
   transition: var(--transition-fast);
   z-index: 4;
+  box-shadow: 0 0 12px rgba(13, 110, 253, 0.4);
 }
 
 .card:hover .card-play {
@@ -423,7 +419,7 @@ body {
   align-items: center;
   justify-content: center;
   color: var(--text-primary);
-  background: rgba(5, 8, 23, 0.76);
+  background: rgba(0, 0, 0, 0.76);
   border: 1px solid var(--glass-border);
   border-radius: 50%;
   opacity: 0;
@@ -438,6 +434,36 @@ body {
 
 .card:hover .card-queue,
 .card:focus-within .card-queue {
+  opacity: 1;
+}
+
+.card-download {
+  position: absolute;
+  top: 14px;
+  right: 54px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.76);
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  opacity: 0;
+  cursor: pointer;
+  transition: var(--transition-fast);
+}
+
+.card-download svg {
+  width: 18px;
+  height: 18px;
+}
+
+.card:hover .card-download,
+.card:focus-within .card-download {
   opacity: 1;
 }
 
@@ -462,11 +488,13 @@ body {
   font-size: 1rem;
   outline: none;
   transition: var(--transition-fast);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .search-bar input:focus {
   border-color: var(--hach-primary);
-  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+  box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.15);
 }
 
 .search-icon {
@@ -649,9 +677,7 @@ body {
   font-size: 1.1rem;
   font-weight: 600;
   margin-bottom: 8px;
-  background: var(--text-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-primary);
 }
 
 .explore-card p {
@@ -727,13 +753,13 @@ body {
 }
 
 .btn-primary {
-  background: var(--gradient-primary);
+  background: var(--hach-primary);
   color: white;
 }
 
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 8px 20px rgba(13, 110, 253, 0.4);
 }
 
 .btn-secondary {
@@ -955,7 +981,7 @@ body {
 .immersive-player {
   position: fixed;
   inset: 0;
-  background: rgba(5, 8, 23, 0.28);
+  background: #000000;
   z-index: 500;
   display: flex;
   flex-direction: column;
@@ -972,12 +998,9 @@ body {
 .immersive-backdrop {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle at 18% 15%, rgba(99, 102, 241, 0.24), transparent 42%),
-    radial-gradient(circle at 82% 78%, rgba(168, 85, 247, 0.2), transparent 44%),
-    rgba(5, 8, 23, 0.68);
-  backdrop-filter: blur(26px) brightness(0.62) saturate(135%);
-  -webkit-backdrop-filter: blur(26px) brightness(0.62) saturate(135%);
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(26px) brightness(0.5) saturate(100%);
+  -webkit-backdrop-filter: blur(26px) brightness(0.5) saturate(100%);
   z-index: 1;
 }
 
@@ -992,7 +1015,7 @@ body {
 
 body.immersive-open #app,
 body.immersive-open .bottom-player {
-  filter: blur(5px) brightness(0.58);
+  filter: blur(4px) brightness(0.6);
 }
 
 #app {
@@ -1022,21 +1045,22 @@ body.immersive-open .bottom-player {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  background: #000;
 }
 
 .immersive-artwork-glow {
   position: absolute;
   inset: -20%;
-  background: var(--gradient-violet);
+  background: radial-gradient(circle at 50% 50%, rgba(13, 110, 253, 0.15), transparent 60%);
   filter: blur(60px);
-  opacity: 0.6;
+  opacity: 0.5;
   z-index: 0;
   animation: glowPulse 6s ease-in-out infinite;
 }
 
 @keyframes glowPulse {
-  0%, 100% { opacity: 0.5; transform: scale(1); }
-  50% { opacity: 0.8; transform: scale(1.1); }
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.1); }
 }
 
 .immersive-artwork {
@@ -1051,14 +1075,14 @@ body.immersive-open .bottom-player {
   position: relative;
   object-fit: cover;
   background: #000;
-  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,.07);
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,.06);
   transition: transform 0.45s cubic-bezier(.2,.8,.2,1), box-shadow 0.45s ease;
 }
 
 .immersive-artwork-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.3));
+  background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.4));
   border-radius: 32px;
   z-index: 6;
 }
@@ -1083,9 +1107,7 @@ body.immersive-open .bottom-player {
   font-size: 2.5rem;
   font-weight: 700;
   letter-spacing: -0.03em;
-  background: var(--text-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-primary);
   margin-bottom: 8px;
 }
 
@@ -1172,10 +1194,10 @@ body.immersive-open .bottom-player {
   left: 0;
   right: 0;
   height: 40vh;
-  background: linear-gradient(to top, rgba(5,8,23,0.96), rgba(11,21,48,.65));
+  background: rgba(0, 0, 0, 0.92);
   backdrop-filter: blur(28px) saturate(150%);
   -webkit-backdrop-filter: blur(28px) saturate(150%);
-  border-top: 1px solid rgba(255,255,255,.12);
+  border-top: 1px solid rgba(255,255,255,.1);
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -1258,8 +1280,12 @@ body.immersive-open .bottom-player {
   box-shadow: var(--glass-shadow);
   font-size: 1.4rem;
   transform: scale(1.02);
-  background: linear-gradient(120deg, rgba(99,102,241,.22), rgba(168,85,247,.16));
-  border: 1px solid rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.1);
+  /* HDR highlight for supported devices */
+  @media (dynamic-range: high) {
+    box-shadow: 0 0 20px rgba(13, 110, 253, 0.5);
+    background: rgba(13, 110, 253, 0.15);
+  }
 }
 
 .youtube-audio-deck {
@@ -1489,9 +1515,10 @@ body.immersive-open .bottom-player {
 }
 
 .eq-btn.active {
-  background: var(--gradient-primary);
+  background: var(--hach-primary);
   color: white;
   border-color: transparent;
+  box-shadow: 0 0 12px rgba(13, 110, 253, 0.4);
 }
 
 .audio-setting-field {
