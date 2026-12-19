@@ -635,36 +635,151 @@ const App = {
     syncEqualizer();
   },
 
-  // ===== Playlists =====
+  // ===== Mood Playlists =====
+    moodPlaylists: [
+      { id: 'workout', name: 'Workout Bangers', query: 'workout gym music hits', desc: 'High energy tracks to push your limits', icon: '💪' },
+      { id: 'gaming', name: 'Gaming Sessions', query: 'gaming music epic electronic', desc: 'Epic beats for intense gameplay', icon: '🎮' },
+      { id: 'relax', name: 'Relax & Chill', query: 'relaxing chill lofi music', desc: 'Calm down and unwind', icon: '😌' },
+      { id: 'party', name: 'Party Anthems', query: 'party dance hits club', desc: 'Get the party started', icon: '🎉' },
+      { id: 'focus', name: 'Deep Focus', query: 'focus concentration study music', desc: 'Block out noise, stay productive', icon: '🎯' },
+      { id: 'lovesongs', name: 'Love Songs', query: 'romantic love songs', desc: 'Heartfelt melodies for two', icon: '❤️' },
+      { id: 'sad', name: 'Sad Moments', query: 'sad emotional songs', desc: 'For those rainy day feelings', icon: '🌧️' },
+      { id: 'roadtrip', name: 'Road Trip', query: 'road trip travel songs sing along', desc: 'Perfect drives with windows down', icon: '🚗' },
+      { id: 'morning', name: 'Morning Boost', query: 'morning upbeat happy music', desc: 'Start your day right', icon: '🌅' },
+      { id: 'sleep', name: 'Sleep & Dream', query: 'sleep calm peaceful music', desc: 'Drift away peacefully', icon: '😴' },
+      { id: 'desi', name: 'Desi Beats', query: 'bollywood punjabi hit songs', desc: 'The best of Indian music', icon: '🇮🇳' },
+      { id: 'edm', name: 'EDM Drop', query: 'EDM electronic dance festival', desc: 'Hands up, bass drop', icon: '🔊' },
+    ],
+
   async loadPlaylists() {
-    try {
-      // Show some featured playlists from search
-      const result = await api.searchPlaylists('', 0, 20);
-      const playlistList = result.data?.results || [];
       const content = document.getElementById('playlists-content');
+      if (!content) return;
       content.innerHTML = '';
-      if (playlistList.length === 0) {
-        content.innerHTML = `<div class="empty-state"><p>No playlists found</p></div>`;
-        return;
-      }
-      playlistList.forEach(pl => {
+
+      const header = document.createElement('div');
+      header.className = 'view-header';
+      header.innerHTML = '<p class="subtitle">Pick a vibe — each playlist opens with dozens of songs you can play in order or shuffle</p>';
+      content.appendChild(header);
+
+      const grid = document.createElement('div');
+      grid.className = 'glass-grid glass-grid-auto';
+      this.moodPlaylists.forEach(mood => {
         const card = document.createElement('div');
-        card.className = 'card';
-        const artwork = pl.image?.[0]?.url || '';
+        card.className = 'glass-artist-card';
         card.innerHTML = `
-          <div class="card-glow"></div>
-          <img class="card-artwork" src="${artwork}" alt="${pl.title}" loading="lazy">
-          <div class="card-info">
-            <div class="card-title">${pl.title}</div>
-            <div class="card-subtitle">${pl.description || 'Playlist'}</div>
+          <div style="height: 140px; display:flex; align-items:center; justify-content:center; font-size: 3.5rem; background: var(--gradient-radial-glow);">${mood.icon}</div>
+          <div class="artist-info">
+            <div class="artist-name">${mood.name}</div>
+            <div class="artist-meta"><span>${mood.desc}</span></div>
           </div>
         `;
-        card.addEventListener('click', () => this.openPlaylistDetail(pl.id));
-        content.appendChild(card);
+        card.addEventListener('click', () => this.openMoodPlaylist(mood));
+        grid.appendChild(card);
       });
+      content.appendChild(grid);
+    },
+
+    async openMoodPlaylist(mood) {
+      const container = document.getElementById('playlist-detail-content');
+      const detailView = document.getElementById('view-playlist-detail');
+      if (!container || !detailView) return;
+
+      // Switch to the playlist detail view
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      detailView.style.display = 'block';
+      detailView.classList.add('active');
+      document.getElementById('playlist-detail-title').textContent = `${mood.icon} ${mood.name}`;
+
+      container.innerHTML = `
+        <div class="loading-state" id="mood-loading">
+          <div class="spinner"></div>
+          <p>Loading songs for ${mood.name}...</p>
+        </div>
+      `;
+
+    try {
+        const result = await api.searchSongs(mood.query, 0, 50);
+        const tracks = this.normalizeTracks(result.tracks || []);
+        this.currentMood = { ...mood, tracks };
+
+        if (tracks.length === 0) {
+          container.innerHTML = `<div class="empty-state"><p>No songs found for this mood. Try again later.</p></div>`;
+        return;
+      }
+
+        container.innerHTML = `
+          <div class="glass-artist-header">
+            <div class="artist-content">
+              <div style="width:120px;height:120px;border-radius:var(--border-radius-lg);display:flex;align-items:center;justify-content:center;font-size:3.5rem;background:var(--gradient-radial-glow);border:2px solid var(--glass-border-strong);">${mood.icon}</div>
+              <div class="artist-details">
+                <h1 style="font-size:1.8rem;">${mood.name}</h1>
+                <div class="artist-stats"><span>${tracks.length} songs</span><span>${mood.desc}</span></div>
+              </div>
+              <div class="artist-actions">
+                <button class="glass-btn glass-btn-primary" id="btn-mood-play">▶ Play</button>
+                <button class="glass-btn glass-btn-ghost" id="btn-mood-shuffle">🔀 Shuffle</button>
+              </div>
+            </div>
+          </div>
+          <div class="glass-section">
+            <div id="mood-track-list"></div>
+          </div>
+        `;
+
+        const list = document.getElementById('mood-track-list');
+        tracks.forEach((track, idx) => {
+          const row = document.createElement('div');
+          row.className = 'glass-list-item';
+          row.style.marginBottom = '8px';
+          row.innerHTML = `
+            <span style="color: var(--text-muted); font-size: 0.8rem; width: 24px; text-align: right;">${idx + 1}</span>
+            <div class="queue-item-artwork" style="width:44px;height:44px;">
+              <img src="${track.artwork || ''}" alt="" loading="lazy">
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div class="queue-item-title">${track.name}</div>
+              <div class="queue-item-artist">${track.artist_name}</div>
+          </div>
+        `;
+          row.addEventListener('click', () => this.playMoodTracks(false, idx));
+          list.appendChild(row);
+      });
+
+        document.getElementById('btn-mood-play').addEventListener('click', () => this.playMoodTracks(false, 0));
+        document.getElementById('btn-mood-shuffle').addEventListener('click', () => this.playMoodTracks(true, 0));
     } catch (err) {
-      console.error('Playlists error:', err);
+        console.error('Mood playlist error:', err);
+        container.innerHTML = `<div class="empty-state"><p>Failed to load songs. Please try again.</p></div>`;
+      }
+    },
+
+    playMoodTracks(shuffle, startIndex) {
+      const mood = this.currentMood;
+      if (!mood || !mood.tracks?.length) return;
+
+      let tracks = mood.tracks.slice();
+      if (shuffle) {
+        tracks = tracks.sort(() => Math.random() - 0.5);
     }
+
+      // Build the queue starting from the clicked track
+      const startIdx = shuffle ? 0 : startIndex;
+      const ordered = shuffle ? tracks : [tracks[startIdx], ...tracks.slice(0, startIdx), ...tracks.slice(startIdx + 1)];
+      audioPlayer.setQueue(ordered, 0);
+      audioPlayer.shuffle = shuffle;
+      if (UI.els.btnShuffleBar) UI.els.btnShuffleBar.classList.toggle('active', shuffle);
+      if (UI.els.immersiveBtnShuffle) UI.els.immersiveBtnShuffle.classList.toggle('active', shuffle);
+
+      const first = ordered[0];
+      this.addToRecentlyPlayed(first);
+      UI.updatePlayerUI(first);
+      UI.updatePlayPauseUI(false);
+      UI.renderQueue(audioPlayer.queue, 0);
+      const loading = audioPlayer.loadTrack(first);
+      this.openImmersivePlayer();
+      loading.then(() => {
+        UI.toast(shuffle ? `Shuffling ${mood.name}` : `Playing ${mood.name}`);
+      }).catch(() => {});
   },
 
   // ===== Search =====
