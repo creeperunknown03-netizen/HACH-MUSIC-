@@ -369,10 +369,34 @@ const App = {
     // ===== Artists =====
     async loadArtists() {
       try {
-        // Load popular artists from search
-        const result = await api.searchArtists('Arijit Singh', 0, 20);
-        const artists = result.artists || [];
-        UI.renderArtists(artists);
+        // Popular artists to display
+        const popularArtists = [
+          'Arijit Singh', 'Alan Walker', 'Pritam', 'A.R. Rahman', 'Atif Aslam',
+          'Shreya Ghoshal', 'Sonu Nigam', 'Neha Kakkar', 'Badshah', 'Honey Singh',
+          'Jubin Nautiyal', 'Darshan Raval', 'Guru Randhawa', 'AP Dhillon', 'Karan Aujla',
+          'Sidhu Moose Wala', 'Diljit Dosanjh', 'Ammy Virk', 'B Praak', 'Harrdy Sandhu',
+          'The Weeknd', 'Ed Sheeran', 'Taylor Swift', 'Drake', 'Billie Eilish',
+          'Justin Bieber', 'Adele', 'Coldplay', 'Imagine Dragons', 'Post Malone'
+        ];
+
+        // Fetch multiple artists in parallel (limit to avoid rate limits)
+        const searchPromises = popularArtists.slice(0, 15).map(name => 
+          api.searchArtists(name, 0, 3).catch(() => ({ artists: [] }))
+        );
+      
+        const results = await Promise.all(searchPromises);
+        const allArtists = results.flatMap(r => r.artists || []);
+      
+        // Deduplicate by name
+        const seen = new Set();
+        const uniqueArtists = allArtists.filter(a => {
+          const key = a.name.toLowerCase();
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        }).slice(0, 20);
+
+        UI.renderArtists(uniqueArtists);
       } catch (err) {
         console.error('Artists load error:', err);
         UI.toast('Failed to load artists', 'error');
