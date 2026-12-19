@@ -557,7 +557,7 @@ const UI = {
     const isSong = cardItem.type === 'song';
     const artwork = cardItem.artwork || '';
     const card = document.createElement('div');
-    card.className = 'card';
+      card.className = 'card glass-card glass-lift';
     card.innerHTML = `
       <div class="card-glow"></div>
       <img class="card-artwork" src="${artwork}" alt="${cardItem.name}" loading="lazy">
@@ -565,11 +565,11 @@ const UI = {
         <div class="card-title">${cardItem.name}</div>
         <div class="card-subtitle">${isSong ? cardItem.artist_name : (cardItem.curator_name || cardItem.artist_name || '')}</div>
       </div>
-      <button class="card-play" title="Play">
+        <button class="card-play glass-btn glass-btn-primary" title="Play">
         <svg viewBox="0 0 24 24" fill="white" width="16" height="16"><polygon points="5 3 19 12 5 21 5 3"/></svg>
       </button>
-      ${isSong ? '<button class="card-queue" type="button" title="Add to queue" aria-label="Add to queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : ''}
-      ${isSong ? '<button class="card-download" type="button" title="Download" aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>' : ''}
+        ${isSong ? '<button class="card-queue glass-btn glass-btn-ghost" type="button" title="Add to queue" aria-label="Add to queue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>' : ''}
+        ${isSong ? '<button class="card-download glass-btn glass-btn-ghost" type="button" title="Download" aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>' : ''}
     `;
     this.setTrackArtwork(card.querySelector('.card-artwork'), cardItem);
     card.addEventListener('click', (e) => {
@@ -602,7 +602,7 @@ const UI = {
     this.els.searchSuggestions.innerHTML = '';
     suggestions.forEach(s => {
       const div = document.createElement('div');
-      div.className = 'history-item';
+        div.className = 'history-item glass-btn glass-btn-ghost';
       div.textContent = s;
       div.addEventListener('click', () => {
         this.els.searchInput.value = s;
@@ -617,7 +617,7 @@ const UI = {
     this.els.historyList.innerHTML = '';
     history.forEach(s => {
       const div = document.createElement('div');
-      div.className = 'history-item';
+        div.className = 'history-item glass-btn glass-btn-ghost';
       div.textContent = s;
       div.addEventListener('click', () => {
         this.els.searchInput.value = s;
@@ -640,10 +640,170 @@ const UI = {
     });
   },
 
-  // Toast
+  // Artists
+    renderArtists(artists) {
+      const container = document.getElementById('artists-content');
+      if (!container) return;
+      container.innerHTML = '';
+      if (!artists || artists.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state glass-section">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <p>No artists found</p>
+          </div>
+        `;
+        return;
+      }
+      const grid = document.createElement('div');
+      grid.className = 'glass-grid glass-grid-auto';
+      artists.forEach(artist => {
+        const card = this.createArtistCard(artist);
+        grid.appendChild(card);
+      });
+      container.appendChild(grid);
+    },
+
+    createArtistCard(artist) {
+      const artwork = artist.artwork || '';
+      const card = document.createElement('div');
+      card.className = 'glass-artist-card';
+      card.innerHTML = `
+        <img class="artist-avatar" src="${artwork}" alt="${artist.name}" loading="lazy">
+        <div class="artist-info">
+          <div class="artist-name">${artist.name}</div>
+          <div class="artist-meta">
+            <span>${artist.subscribers ? this.formatCount(artist.subscribers) + ' listeners' : 'Artist'}</span>
+          </div>
+        </div>
+      `;
+      card.addEventListener('click', () => App.openArtistDetail(artist.id));
+      return card;
+    },
+
+    renderArtistDetail(artist) {
+      const container = document.getElementById('artist-detail-content');
+      if (!container) return;
+      document.getElementById('artist-detail-title').textContent = artist.name;
+
+      const topTracks = artist.topTracks || [];
+      const albums = artist.albums || [];
+      const relatedArtists = artist.relatedArtists || [];
+
+      container.innerHTML = `
+        <div class="glass-artist-header">
+          ${artist.banner ? `<img class="artist-cover" src="${artist.banner}" alt="" loading="lazy">` : ''}
+          <div class="artist-content">
+            <img class="artist-avatar-large" src="${artist.artwork || ''}" alt="${artist.name}" loading="lazy">
+            <div class="artist-details">
+              <h1>${artist.name}</h1>
+              <div class="artist-stats">
+                <span>${artist.subscribers ? this.formatCount(artist.subscribers) + ' listeners' : ''}</span>
+                ${artist.description ? `<span>${artist.description}</span>` : ''}
+              </div>
+            </div>
+            <div class="artist-actions">
+              <button class="glass-btn glass-btn-primary" onclick="App.playArtistTopTracks('${artist.id}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>Play</span>
+              </button>
+              <button class="glass-btn glass-btn-ghost" onclick="App.shuffleArtistTopTracks('${artist.id}')">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M19 20H9M15 4H5"/><path d="M10 4v16M20 4v16"/></svg>
+                <span>Shuffle</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        ${topTracks.length > 0 ? `
+          <div class="glass-section">
+            <div class="section-header">
+              <h2>Popular Tracks</h2>
+                        <a href="#" class="view-all glass-btn glass-btn-ghost" onclick="App.viewAllArtistTracks('${artist.id}'); return false;">View All</a>
+            </div>
+            <div class="horizontal-scroll glass-scrollbar" id="artist-top-tracks">
+              ${topTracks.slice(0, 20).map((track, idx) => this.createTrackListItem(track, idx + 1)).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${albums.length > 0 ? `
+          <div class="glass-section">
+            <div class="section-header">
+              <h2>Albums</h2>
+                        <a href="#" class="view-all glass-btn glass-btn-ghost" onclick="App.viewAllArtistAlbums('${artist.id}'); return false;">View All</a>
+            </div>
+            <div class="horizontal-scroll glass-scrollbar" id="artist-albums">
+              ${albums.slice(0, 10).map(album => this.createAlbumCard(album)).join('')}
+            </div>
+          </div>
+        ` : ''}
+
+        ${relatedArtists.length > 0 ? `
+          <div class="glass-section">
+            <div class="section-header">
+              <h2>Related Artists</h2>
+            </div>
+            <div class="horizontal-scroll glass-scrollbar" id="artist-related">
+              ${relatedArtists.slice(0, 10).map(related => this.createArtistCard(related).outerHTML).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    },
+
+    createTrackListItem(track, index) {
+      const artwork = track.artwork || '';
+      const duration = track.duration ? this.formatDuration(track.duration) : '';
+      return `
+        <div class="glass-list-item" data-track-id="${track.id}" style="width: 300px; flex-shrink: 0;">
+          <div class="queue-item-artwork" style="width: 40px; height: 40px;">
+            <img src="${artwork}" alt="" loading="lazy">
+          </div>
+          <div class="queue-item-info" style="flex: 1; min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="color: var(--text-muted); font-size: 0.8rem; width: 24px; text-align: right;">${index}</span>
+              <div class="queue-item-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${track.title || track.name}</div>
+            </div>
+            <div class="queue-item-artist" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${track.artist}</div>
+          </div>
+          <span style="color: var(--text-muted); font-size: 0.75rem;">${duration}</span>
+        </div>
+      `;
+    },
+
+    createAlbumCard(album) {
+      const artwork = album.artwork || '';
+      return `
+            <div class="card glass-card glass-lift" style="width: 160px; height: 200px;" data-album-id="${album.id}">
+          <div class="card-glow"></div>
+          <img class="card-artwork" src="${artwork}" alt="${album.title}" loading="lazy">
+          <div class="card-info">
+            <div class="card-title">${album.title}</div>
+            <div class="card-subtitle">${album.year || ''}</div>
+          </div>
+              <button class="card-play glass-btn glass-btn-primary" title="Play">
+            <svg viewBox="0 0 24 24" fill="white" width="16" height="16"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </button>
+        </div>
+      `;
+    },
+
+    formatCount(count) {
+      if (count >= 1000000) return (count / 1000000).toFixed(1) + 'M';
+      if (count >= 1000) return (count / 1000).toFixed(1) + 'K';
+      return count.toString();
+    },
+
+    formatDuration(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60).toString().padStart(2, '0');
+      return `${mins}:${secs}`;
+    },
+
+    // Toast
   toast(message, type = 'info') {
     const el = document.createElement('div');
-    el.className = 'toast';
+        el.className = 'toast glass-toast';
     el.textContent = message;
     this.els.toastContainer.appendChild(el);
     setTimeout(() => {

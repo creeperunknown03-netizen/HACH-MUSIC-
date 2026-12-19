@@ -192,6 +192,7 @@ const App = {
       case 'playlists': this.loadPlaylists(); break;
       case 'recently-played': this.loadRecentlyPlayed(); break;
       case 'favorites': this.loadFavorites(); break;
+        case 'artists': this.loadArtists(); break;
       case 'settings': this.loadSettings(); break;
     }
   },
@@ -365,6 +366,97 @@ const App = {
     });
   },
 
+    // ===== Artists =====
+    async loadArtists() {
+      try {
+        // Load popular artists from search
+        const result = await api.searchArtists('Arijit Singh', 0, 20);
+        const artists = result.artists || [];
+        UI.renderArtists(artists);
+      } catch (err) {
+        console.error('Artists load error:', err);
+        UI.toast('Failed to load artists', 'error');
+      }
+    },
+
+    async openArtistDetail(id) {
+      try {
+        const artist = await api.getArtist(id);
+        if (!artist) {
+          UI.toast('Artist not found', 'error');
+          return;
+        }
+      
+        // Show the artist detail view
+        const view = document.getElementById('view-artist-detail');
+        view.style.display = 'block';
+        view.classList.add('active');
+      
+        // Hide other views
+        document.querySelectorAll('.view').forEach(v => {
+          if (v.id !== 'view-artist-detail') {
+            v.classList.remove('active');
+          }
+        });
+      
+        UI.renderArtistDetail(artist);
+      } catch (err) {
+        console.error('Artist detail error:', err);
+        UI.toast('Failed to load artist', 'error');
+      }
+    },
+
+    async playArtistTopTracks(artistId) {
+      try {
+        const result = await api.getArtistTopTracks(artistId, 20);
+        const tracks = result.tracks || [];
+        if (tracks.length > 0) {
+          audioPlayer.setQueue(tracks, 0);
+          await this.playTrack(tracks[0], tracks);
+          UI.toast(`Playing top tracks`);
+        }
+      } catch (err) {
+        console.error('Play artist top tracks error:', err);
+      }
+    },
+
+    async shuffleArtistTopTracks(artistId) {
+      try {
+        const result = await api.getArtistTopTracks(artistId, 20);
+        const tracks = result.tracks || [];
+        if (tracks.length > 0) {
+          // Shuffle the tracks
+          const shuffled = [...tracks].sort(() => Math.random() - 0.5);
+          audioPlayer.setQueue(shuffled, 0);
+          await this.playTrack(shuffled[0], shuffled);
+          UI.toast(`Shuffling top tracks`);
+        }
+      } catch (err) {
+        console.error('Shuffle artist top tracks error:', err);
+      }
+    },
+
+    async viewAllArtistTracks(artistId) {
+      try {
+        const result = await api.getArtistTopTracks(artistId, 50);
+        const tracks = result.tracks || [];
+        // Navigate to a view showing all tracks
+        UI.toast(`Loading all tracks...`);
+      } catch (err) {
+        console.error('View all artist tracks error:', err);
+      }
+    },
+
+    async viewAllArtistAlbums(artistId) {
+      try {
+        const result = await api.getArtistAlbums(artistId, 50);
+        const albums = result.albums || [];
+        UI.toast(`Loading all albums...`);
+      } catch (err) {
+        console.error('View all artist albums error:', err);
+      }
+    },
+
   addToLibrary(track) {
     const songs = JSON.parse(this.readStored('library_songs'));
     if (!songs.find(s => s.id === track.id)) {
@@ -412,7 +504,7 @@ const App = {
     ];
 
     panel.innerHTML = `
-      <section class="settings-group">
+          <section class="settings-group glass-section">
         <h3>Track transitions</h3>
         <div class="setting-row">
           <div>
@@ -426,10 +518,10 @@ const App = {
             <label for="crossfade-duration">Transition duration</label>
             <span class="audio-setting-value" id="crossfade-duration-value"></span>
           </div>
-          <input class="audio-setting-range" id="crossfade-duration" type="range" min="0.5" max="12" step="0.5">
+              <input class="audio-setting-range glass-progress" id="crossfade-duration" type="range" min="0.5" max="12" step="0.5">
         </div>
       </section>
-      <section class="settings-group">
+          <section class="settings-group glass-section">
         <h3>Equalizer</h3>
         <div class="setting-row">
           <div>
@@ -440,7 +532,7 @@ const App = {
         </div>
         <div class="eq-presets" role="group" aria-label="Equalizer presets">
           ${Object.keys(audioPlayer.eqPresets).map(name => `
-            <button class="eq-btn" type="button" data-eq-preset="${name}">${name}</button>
+                <button class="eq-btn glass-btn glass-btn-ghost" type="button" data-eq-preset="${name}">${name}</button>
           `).join('')}
         </div>
         <div class="eq-bands">
@@ -450,11 +542,11 @@ const App = {
                 <label for="eq-${band.key}">${band.label}<span class="setting-description"> · ${band.detail}</span></label>
                 <span class="audio-setting-value" id="eq-${band.key}-value"></span>
               </div>
-              <input class="audio-setting-range" id="eq-${band.key}" type="range" min="-12" max="12" step="0.5" data-eq-band="${band.key}">
+                  <input class="audio-setting-range glass-progress" id="eq-${band.key}" type="range" min="-12" max="12" step="0.5" data-eq-band="${band.key}">
             </div>
           `).join('')}
         </div>
-        <button class="btn-secondary eq-reset" id="eq-reset" type="button">Reset equalizer</button>
+            <button class="btn-secondary glass-btn glass-btn-ghost eq-reset" id="eq-reset" type="button">Reset equalizer</button>
         <p class="settings-note">Equalizer uses the Web Audio API. Works best when the browser can access the audio stream directly. Some YouTube tracks may not support EQ due to playback restrictions.</p>
       </section>
     `;
