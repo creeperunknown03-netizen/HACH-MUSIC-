@@ -134,6 +134,79 @@ const api = {
     }));
     return { data: { results: artists }, artists };
   },
+
+  // Playlist API methods
+  async searchPlaylists(query, page = 0, limit = 20) {
+    const data = await this.request(`/api/search/playlists?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`);
+    const playlists = (data?.playlists || []).map(pl => ({
+      id: pl.id,
+      title: pl.title,
+      description: pl.description,
+      image: pl.image,
+      songCount: pl.songCount,
+      type: 'playlist',
+    }));
+    return { data: { results: playlists }, playlists };
+  },
+
+  async getPlaylist(playlistId) {
+    const data = await this.request(`/api/playlist/${encodeURIComponent(playlistId)}`);
+    if (!data?.playlist) return null;
+    const pl = data.playlist;
+    return {
+      id: pl.id,
+      name: pl.name,
+      description: pl.description,
+      image: pl.image,
+      songCount: pl.songCount,
+      songs: (pl.songs || []).map(track => ({
+        id: track.id,
+        title: track.title,
+        artist: track.artist,
+        artwork: track.thumbnail,
+        duration: track.duration,
+        type: 'song',
+        hasLyrics: true,
+      })),
+    };
+  },
+
+  // Album API methods
+  async searchAlbums(query, page = 0, limit = 20) {
+    const data = await this.request(`/api/search/albums?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`);
+    const albums = (data?.albums || []).map(album => ({
+      id: album.id,
+      title: album.title,
+      artist: album.artist,
+      artwork: album.thumbnail,
+      year: album.year,
+      type: 'album',
+    }));
+    return { data: { results: albums }, albums };
+  },
+
+  async getAlbum(albumId) {
+    const data = await this.request(`/api/album/${encodeURIComponent(albumId)}`);
+    if (!data?.album) return null;
+    const album = data.album;
+    return {
+      id: album.id,
+      name: album.name,
+      artist: album.artist,
+      image: album.image,
+      year: album.year,
+      songCount: album.songCount,
+      songs: (album.songs || []).map(track => ({
+        id: track.id,
+        title: track.title,
+        artist: track.artist,
+        artwork: track.thumbnail,
+        duration: track.duration,
+        type: 'song',
+        hasLyrics: true,
+      })),
+    };
+  },
 };
 
 window.api = api;
