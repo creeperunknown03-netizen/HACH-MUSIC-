@@ -893,6 +893,13 @@ body {
   color: var(--text-primary);
 }
 
+.expanded-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .player-expanded-bar {
   display: none;
   flex-direction: column;

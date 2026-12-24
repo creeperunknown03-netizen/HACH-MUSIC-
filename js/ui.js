@@ -34,6 +34,7 @@ const UI = {
       btnNextMini: document.getElementById('btn-next-mini'),
       btnQueueMini: document.getElementById('btn-queue-mini'),
       btnExpandPlayer: document.getElementById('btn-expand-player'),
+      btnCollapseBar: document.getElementById('btn-collapse-bar'),
       btnCloseImmersive: document.getElementById('btn-close-immersive'),
       btnMinimizeImmersive: document.getElementById('btn-minimize-immersive'),
       btnShowLyrics: document.getElementById('btn-show-lyrics'),
@@ -124,7 +125,8 @@ const UI = {
     this.els.btnPrevMini.addEventListener('click', () => App.previousTrack());
     this.els.btnNextMini.addEventListener('click', () => App.nextTrack());
     this.els.btnQueueMini.addEventListener('click', () => this.openQueue());
-    this.els.btnExpandPlayer.addEventListener('click', () => App.openImmersivePlayer());
+    this.els.btnExpandPlayer.addEventListener('click', () => this.toggleExpandedBar());
+    this.els.btnCollapseBar.addEventListener('click', () => this.closeExpandedBar());
 
     // Immersive player
     this.els.btnCloseImmersive.addEventListener('click', () => App.closeImmersivePlayer());
@@ -451,6 +453,21 @@ const UI = {
   },
   closeQueue() {
     this.els.queuePanel.style.display = 'none';
+  },
+
+  toggleExpandedBar() {
+    const isHidden = this.els.playerExpandedBar.style.display === 'none';
+    if (isHidden) {
+      this.els.playerExpandedBar.style.display = 'flex';
+      this.els.playerCollapsed.style.display = 'none';
+    } else {
+      this.closeExpandedBar();
+    }
+  },
+
+  closeExpandedBar() {
+    this.els.playerExpandedBar.style.display = 'none';
+    this.els.playerCollapsed.style.display = 'flex';
   },
   renderQueue(queue, currentIndex) {
     const list = this.els.queueList;
