@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HACH MUSIC — Music Beyond Boundaries</title>
+    <meta name="description" content="Premium music streaming by HACH AI">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HACH MUSIC">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="assets/icons/hach-music.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=SF+Pro+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css?v=11">
+</head>
+<body>
+    <div class="install-guidance" id="install-guidance" role="status" hidden>
+        <div>
+            <strong>Add HACH MUSIC to your Home Screen</strong>
+            <p id="install-guidance-text"></p>
+        </div>
+        <button class="btn-icon" id="install-guidance-close" type="button" aria-label="Close install instructions">×</button>
+    </div>
+
+    <!-- Main App Shell -->
+    <div id="app" class="app-shell">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo" id="nav-logo">
+                    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="32" height="32" rx="8" fill="#0d6efd"/>
+                        <path d="M8 8l8 8M8 16l8-8" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <span class="logo-text">HACH MUSIC</span>
+                </div>
+                <div class="tagline">Music Beyond Boundaries</div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-view="home">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    <span>Home</span>
+                </button>
+                <button class="nav-item" data-view="search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+                    <span>Search</span>
+                </button>
+                <button class="nav-item" data-view="explore">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-9-9 9 9 0 0 1 9-9 9 9 0 0 1 9 9z"/></svg>
+                    <span>Explore</span>
+                </button>
+                <button class="nav-item" data-view="library">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19H4c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2h-1"/></svg>
+                    <span>Your Library</span>
+                </button>
+                <button class="nav-item" data-view="playlists">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="21"/></svg>
+                    <span>Playlists</span>
+                </button>
+                <button class="nav-item" data-view="recently-played">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M14.24 14.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M19.07 19.07l-2.83-2.83M19.07 4.93l-2.83 2.83M14.24 9.76l2.83-2.83"/></svg>
+                    <span>Recently Played</span>
+                </button>
+                <button class="nav-item" data-view="favorites">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                    <span>Favourite Songs</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="nav-item" data-view="settings" id="nav-settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1"/></svg>
+                    <span>Audio Settings</span>
+                </button>
+                <button class="nav-item" id="btn-install-app" type="button" data-install-app title="Install HACH MUSIC" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                    <span>Install app</span>
+                </button>
+                <div class="user-status">
+                    <div class="status-indicator" id="api-status"></div>
+                    <span id="api-status-text">Not Connected</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="main-content">
+            <!-- Views will be injected here -->
+            <div class="view-container" id="view-container">
+                <!-- Home View -->
+                <section id="view-home" class="view active">
+                    <div class="view-header">
+                        <h1>Home</h1>
+                        <p class="subtitle">Discover your next favourite track</p>
+                    </div>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>New Releases</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-new-releases">
+                            <!-- Album cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Latest Apple Music Releases</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-latest-releases">
+                            <!-- Album cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Trending Music</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-trending">
+                            <!-- Song cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Featured Albums</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-featured-albums">
+                            <!-- Album cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Popular Artists</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-popular-artists">
+                            <!-- Artist cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Featured Playlists</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-featured-playlists">
+                            <!-- Playlist cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Bollywood Hits</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-bollywood">
+                            <!-- Song cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Hindi Pop</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-pop-hindi">
+                            <!-- Song cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Punjabi</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-punjabi">
+                            <!-- Song cards injected here -->
+                        </div>
+                    </section>
+
+                    <section class="home-section">
+                        <div class="section-header">
+                            <h2>Tamil</h2>
+                            <a href="#" class="view-all">View All</a>
+                        </div>
+                        <div class="horizontal-scroll" id="scroll-tamil">
+                            <!-- Song cards injected here -->
+                        </div>
+                    </section>
+                </section>
+
+                <!-- Search View -->
+                <section id="view-search" class="view">
+                    <div class="view-header">
+                        <h1>Search</h1>
+                        <p class="subtitle">Find songs, artists, albums and playlists</p>
+                    </div>
+
+                    <div class="search-container">
+                        <div class="search-bar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="search-icon"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+                            <input type="text" id="search-input" placeholder="Search for songs, artists, albums..." autocomplete="off">
+                            <button id="btn-clear-search" class="btn-icon">×</button>
+                        </div>
+
+                        <div class="search-suggestions" id="search-suggestions">
+                            <!-- Suggestions injected here -->
+                        </div>
+
+                        <div class="search-history" id="search-history">
+                            <div class="history-header">
+                                <span>Recent Searches</span>
+                                <button id="btn-clear-history" class="btn-text">Clear</button>
+                            </div>
+                            <div class="history-list" id="history-list">
+                                <!-- History items injected here -->
+                            </div>
+                        </div>
+
+                        <div class="search-results" id="search-results" style="display:none;">
+                            <div class="results-header">
+                                <h2 id="results-title">Results</h2>
+                                <span id="results-count"></span>
+                            </div>
+                            <div class="results-grid" id="results-grid">
+                                <!-- Result cards injected here -->
+                            </div>
+                            <div class="search-load-more" id="search-load-more-container" style="display:none;">
+                                <button class="btn-secondary" id="btn-load-more-results" type="button" aria-busy="false">Load more results</button>
+                            </div>
+                            <div id="results-empty" class="empty-state" style="display:none;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></svg>
+                                <p>No results found</p>
+                            </div>
+                            <div id="results-loading" class="loading-state" style="display:none;">
+                                <div class="spinner"></div>
+                                <p>Searching...</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Explore View -->
+                <section id="view-explore" class="view">
+                    <div class="view-header">
+                        <h1>Explore</h1>
+                        <p class="subtitle">Browse categories and genres</p>
+                    </div>
+                    <div class="explore-grid" id="explore-grid">
+                        <!-- Explore categories injected here -->
+                    </div>
+                </section>
+
+                <!-- Library View -->
+                <section id="view-library" class="view">
+                    <div class="view-header">
+                        <h1>Your Library</h1>
+                        <p class="subtitle">Your saved music and playlists</p>
+                    </div>
+                    <div class="library-content" id="library-content">
+                        <!-- Library items injected here -->
+                    </div>
+                </section>
+
+                <!-- Playlists View -->
+                <section id="view-playlists" class="view">
+                    <div class="view-header">
+                        <h1>Playlists</h1>
+                        <p class="subtitle">Your playlists and Apple Music collections</p>
+                    </div>
+                    <div class="playlists-content" id="playlists-content">
+                        <!-- Playlists injected here -->
+                    </div>
+                </section>
+
+                <!-- Recently Played View -->
+                <section id="view-recently-played" class="view">
+                    <div class="view-header">
+                        <h1>Recently Played</h1>
+                        <p class="subtitle">Tracks you've been listening to</p>
+                    </div>
+                    <div class="recent-content" id="recent-content">
+                        <!-- Recently played injected here -->
+                    </div>
+                </section>
+
+                <!-- Favorites View -->
+                <section id="view-favorites" class="view">
+                    <div class="view-header">
+                        <h1>Favourite Songs</h1>
+                        <p class="subtitle">Your favourite tracks</p>
+                    </div>
+                    <div class="fav-content" id="fav-content">
+                        <!-- Favorites injected here -->
+                    </div>
+                </section>
+
+                <!-- Settings View -->
+                <section id="view-settings" class="view">
+                    <div class="view-header">
+                        <h1>Audio Settings</h1>
+                        <p class="subtitle">Customize your listening experience</p>
+                    </div>
+                    <div class="settings-panel" id="settings-panel">
+                        <!-- Audio settings injected here -->
+                    </div>
+                </section>
+
+                <!-- Album Detail View -->
+                <section id="view-album-detail" class="view" style="display:none;">
+                    <div class="view-header">
+                        <button class="btn-back" onclick="router.navigate('home')">← Back</button>
+                        <h1 id="album-detail-title">Album</h1>
+                    </div>
+                    <div class="album-detail-content" id="album-detail-content">
+                        <!-- Album detail injected here -->
+                    </div>
+                </section>
+
+                <!-- Artist Detail View -->
+                <section id="view-artist-detail" class="view" style="display:none;">
+                    <div class="view-header">
+                        <button class="btn-back" onclick="router.navigate('home')">← Back</button>
+                        <h1 id="artist-detail-title">Artist</h1>
+                    </div>
+                    <div class="artist-detail-content" id="artist-detail-content">
+                        <!-- Artist detail injected here -->
+                    </div>
+                </section>
+
+                <!-- Playlist Detail View -->
+                <section id="view-playlist-detail" class="view" style="display:none;">
+                    <div class="view-header">
+                        <button class="btn-back" onclick="router.navigate('playlists')">← Back</button>
+                        <h1 id="playlist-detail-title">Playlist</h1>
+                    </div>
+                    <div class="playlist-detail-content" id="playlist-detail-content">
+                        <!-- Playlist detail injected here -->
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Bottom Player -->
+    <div class="bottom-player" id="bottom-player">
+        <div class="player-collapsed" id="player-collapsed">
+            <div class="player-artwork">
+                <img id="player-artwork-img" src="" alt="Album artwork">
+            </div>
+            <div class="player-info">
+                <div class="player-song" id="player-song-title">Select a song</div>
+                <div class="player-artist" id="player-song-artist"></div>
+                <div class="player-controls-mini">
+                    <button class="btn-icon" id="btn-prev-mini" title="Previous">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 5 12 13 5 13 19"/></svg>
+                    </button>
+                    <button class="btn-play-pause" id="btn-play-pause-mini" title="Play/Pause">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    </button>
+                    <button class="btn-icon" id="btn-next-mini" title="Next">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 19 19 12 11 5 11 19"/></svg>
+                    </button>
+                    <button class="btn-icon" id="btn-queue-mini" title="Queue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                    </button>
+                </div>
+            </div>
+            <button class="player-expand" id="btn-expand-player" type="button" title="Expand player" aria-label="Expand player">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 21h3a2 2 0 0 0 2-2v-3M3 16l5 5M21 16l-5 5"/></svg>
+            </button>
+        </div>
+
+        <div class="player-expanded-bar" id="player-expanded-bar" style="display:none;">
+            <div class="expanded-artwork">
+                <img id="expanded-artwork-img" src="" alt="Album artwork">
+            </div>
+            <div class="expanded-info">
+                <div class="expanded-song" id="expanded-song-title">Song Title</div>
+                <div class="expanded-artist" id="expanded-song-artist">Artist Name</div>
+                <div class="expanded-progress">
+                    <input type="range" id="expanded-seek" min="0" max="0" step="0.1" value="0" aria-label="Seek through the track">
+                </div>
+                <div class="expanded-time">
+                    <span id="expanded-time-current">0:00</span>
+                    <span id="expanded-time-duration">0:00</span>
+                </div>
+                <div class="expanded-controls">
+                    <button class="btn-icon" id="btn-shuffle-bar" title="Shuffle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v5a4 4 0 0 1-4 4H7M8 21V16a4 4 0 0 1 4-4h9"/></svg>
+                    </button>
+                    <button class="btn-icon" id="btn-prev-bar" title="Previous">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 5 12 13 5 13 19"/></svg>
+                    </button>
+                    <button class="btn-play-pause-large" id="btn-play-pause-bar" title="Play/Pause">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    </button>
+                    <button class="btn-icon" id="btn-next-bar" title="Next">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 19 19 12 11 5 11 19"/></svg>
+                    </button>
+                    <button class="btn-icon" id="btn-repeat-bar" title="Repeat">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v2a4 4 0 0 0 4 4z"/></svg>
+                    </button>
+                    <button class="btn-icon" id="btn-favourite-bar" title="Favourite">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                    </button>
+                    <button class="btn-icon" id="btn-queue-bar" title="Queue">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                    </button>
+                    <button class="btn-icon" id="btn-download-bar" title="Download">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                </div>
+                <div class="expanded-volume">
+                    <button class="btn-icon" id="btn-volume-bar" title="Volume">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+                    </button>
+                    <input type="range" id="volume-slider-bar" min="0" max="1" step="0.1" value="0.8">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expanded Player (Immersive Full Screen) -->
+    <div class="immersive-player" id="immersive-player" style="display:none;">
+        <div class="immersive-backdrop" id="immersive-backdrop"></div>
+        <div class="immersive-content">
+            <div class="immersive-header">
+                <button class="btn-icon" id="btn-close-immersive" title="Close">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+                <button class="btn-icon" id="btn-minimize-immersive" title="Minimize">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <button class="btn-secondary" id="btn-show-lyrics" type="button" aria-expanded="false">Lyrics</button>
+            </div>
+
+            <div class="immersive-artwork-container">
+                <div class="immersive-artwork-glow" id="immersive-glow"></div>
+                <img id="immersive-artwork" src="" alt="Album artwork" class="immersive-artwork">
+                <div class="immersive-artwork-overlay"></div>
+            </div>
+
+            <div class="immersive-info">
+                <h1 id="immersive-song-title">Song Title</h1>
+                <h3 id="immersive-song-artist">Artist Name</h3>
+                <p id="immersive-song-album">Album Name</p>
+            </div>
+
+            <div class="immersive-controls">
+                <button class="btn-icon" id="immersive-btn-shuffle" title="Shuffle">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v5a4 4 0 0 1-4 4H7M8 21V16a4 4 0 0 1 4-4h9"/></svg>
+                </button>
+                <button class="btn-icon" id="immersive-btn-prev" title="Previous">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 19 5 12 13 5 13 19"/></svg>
+                </button>
+                <button class="btn-play-pause-immersive" id="immersive-btn-play-pause" title="Play/Pause">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                </button>
+                <button class="btn-icon" id="immersive-btn-next" title="Next">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 19 19 12 11 5 11 19"/></svg>
+                </button>
+                <button class="btn-icon" id="immersive-btn-repeat" title="Repeat">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v2a4 4 0 0 0 4 4z"/></svg>
+                </button>
+                <button class="btn-icon" id="immersive-btn-favourite" title="Favourite">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                </button>
+                <button class="btn-icon" id="btn-download-immersive" title="Download">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </button>
+            </div>
+
+            <div class="immersive-progress">
+                <input type="range" id="immersive-seek" min="0" max="0" step="0.1" value="0" aria-label="Seek through the track">
+                <div class="immersive-time">
+                    <span id="immersive-time-current">0:00</span>
+                    <span id="immersive-time-duration">0:00</span>
+                </div>
+            </div>
+
+            <!-- Lyrics Panel -->
+            <div class="immersive-lyrics" id="immersive-lyrics">
+                <div class="lyrics-header">
+                    <h3>Lyrics</h3>
+                    <button class="btn-icon" id="btn-toggle-lyrics" title="Hide Lyrics">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                </div>
+                <div class="lyrics-container" id="lyrics-container">
+                    <div class="lyrics-placeholder" id="lyrics-placeholder">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><path d="M12 3v15M3 12h15"/></svg>
+                        <p id="lyrics-placeholder-text">Lyrics not available for this track</p>
+                    </div>
+                    <div class="lyrics-lines" id="lyrics-lines">
+                        <!-- Synchronized lyrics lines injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Queue Panel -->
+    <div class="queue-panel" id="queue-panel" style="display:none;">
+        <div class="queue-backdrop" id="queue-backdrop"></div>
+        <div class="queue-content">
+            <div class="queue-header">
+                <div>
+                    <h3>Queue</h3>
+                    <span class="queue-count" id="queue-count">0 tracks up next</span>
+                </div>
+                <div class="queue-header-actions">
+                    <button class="btn-secondary queue-clear" id="btn-clear-queue" type="button">Clear</button>
+                    <button class="btn-icon" id="btn-close-queue" title="Close">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="queue-list" id="queue-list">
+                <!-- Queue items injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+    <div id="youtube-player" class="youtube-audio-deck" aria-hidden="true"></div>
+    <div id="youtube-player-standby" class="youtube-audio-deck" aria-hidden="true"></div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/pwa.js"></script>
+    <script src="assets/js/api.js"></script>
+    <script src="assets/js/audio.js"></script>
+    <script src="assets/js/ui.js?v=11"></script>
+    <script src="assets/js/app.js?v=11"></script>
+</body>
+</html>
